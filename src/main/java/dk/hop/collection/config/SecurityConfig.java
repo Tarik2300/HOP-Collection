@@ -13,14 +13,19 @@ public class SecurityConfig {
             HttpSecurity http) throws Exception {
 
         http.authorizeHttpRequests(auth -> auth
+
                 .requestMatchers(
                         "/",
                         "/index.html",
+                        "/collection.html",
                         "/css/**",
                         "/js/**",
                         "/api/books/search",
+                        "/api/collection",
+                        "/api/collection/**",
                         "/error"
                 ).permitAll()
+
                 .anyRequest().authenticated()
         );
 

@@ -1,0 +1,167 @@
+
+package dk.hop.collection.service;
+
+import dk.hop.collection.dto.BookDto;
+import dk.hop.collection.dto.CollectionItemDto;
+import dk.hop.collection.model.CollectionItem;
+import dk.hop.collection.model.Publication;
+import dk.hop.collection.model.PublicationType;
+import dk.hop.collection.repository.CollectionItemRepository;
+import dk.hop.collection.repository.PublicationRepository;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+
+@Service
+public class CollectionService {
+
+    private final PublicationRepository publicationRepository;
+    private final CollectionItemRepository collectionItemRepository;
+
+
+    public CollectionService(
+            PublicationRepository publicationRepository,
+            CollectionItemRepository collectionItemRepository) {
+
+        this.publicationRepository = publicationRepository;
+        this.collectionItemRepository = collectionItemRepository;
+    }
+
+
+    @Transactional(readOnly = true)
+    public List<CollectionItemDto> getCollection() {
+
+        return collectionItemRepository
+                .findAllByOrderByAddedAtDesc()
+                .stream()
+                .map(this::toDto)
+                .toList();
+    }
+
+
+    @Transactional
+    public CollectionItemDto addBook(BookDto book) {
+
+        validateBook(book);
+
+        Publication publication = publicationRepository
+                .findBySourceAndExternalId(
+                        "OPEN_LIBRARY",
+                        book.externalId()
+                )
+                .orElseGet(() -> createPublication(book));
+
+        if (collectionItemRepository
+                .existsByPublication_Id(publication.getId())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Book is already in your collection"
+            );
+        }
+
+        CollectionItem item = new CollectionItem(publication);
+
+        CollectionItem savedItem =
+                collectionItemRepository.save(item);
+
+        return toDto(savedItem);
+    }
+
+
+    @Transactional
+    public void removeBook(Long id) {
+
+        CollectionItem item = collectionItemRepository
+                .findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Collection item not found"
+                ));
+
+        collectionItemRepository.delete(item);
+    }
+
+
+    private Publication createPublication(BookDto book) {
+
+        String authors =
+                book.authors() == null || book.authors().isEmpty()
+                        ? "Unknown author"
+                        : String.join(", ", book.authors());
+
+        Publication publication = new Publication(
+                book.externalId(),
+                "OPEN_LIBRARY",
+                book.title(),
+                authors,
+                book.publishYear(),
+                book.coverUrl(),
+                PublicationType.BOOK
+        );
+
+        return publicationRepository.save(publication);
+    }
+
+
+    private void validateBook(BookDto book) {
+
+        if (book == null
+                || book.externalId() == null
+                || !book.externalId().matches("/works/OL[0-9]+W")
+                || book.title() == null
+                || book.title().isBlank()
+                || book.title().length() > 1000) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid book data"
+            );
+        }
+
+        if (book.authors() != null
+                && (book.authors().stream().anyMatch(a -> a == null)
+                || String.join(", ", book.authors()).length() > 2000)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid author data"
+            );
+        }
+
+        if (book.coverUrl() != null
+                && (book.coverUrl().length() > 1000
+                || !book.coverUrl().matches(
+                    "https://covers\\.openlibrary\\.org/b/id/[0-9]+-M\\.jpg"
+                ))) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid cover URL"
+            );
+        }
+    }
+
+
+    private CollectionItemDto toDto(CollectionItem item) {
+
+        Publication publication = item.getPublication();
+
+        return new CollectionItemDto(
+                item.getId(),
+                publication.getId(),
+                publication.getExternalId(),
+                publication.getSource(),
+                publication.getTitle(),
+                publication.getAuthors(),
+                publication.getPublishYear(),
+                publication.getCoverUrl(),
+                publication.getType().name(),
+                item.getAddedAt()
+        );
+    }
+}

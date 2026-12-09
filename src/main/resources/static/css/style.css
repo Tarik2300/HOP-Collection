@@ -130,3 +130,80 @@ button:disabled {
     color: #666;
     margin: 5px 0;
 }
+
+/* Navigation */
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.nav-links a:hover {
+    text-decoration: underline;
+}
+
+
+/* Book cards */
+
+.book-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.book-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+
+/* Collection buttons */
+
+.add-button,
+.remove-button {
+    width: 100%;
+    margin-top: auto;
+    font-size: 13px;
+    padding: 10px 12px;
+}
+
+.book-info p:last-of-type {
+    margin-bottom: 15px;
+}
+
+.add-button {
+    background-color: #2563eb;
+}
+
+.add-button:hover:not(:disabled) {
+    background-color: #1d4ed8;
+}
+
+.add-button:disabled {
+    background-color: #64748b;
+    cursor: default;
+}
+
+.remove-button {
+    background-color: #dc2626;
+}
+
+.remove-button:hover:not(:disabled) {
+    background-color: #b91c1c;
+}
+
+
+/* Collection page */
+
+.discover-link {
+    display: inline-block;
+    margin-top: 12px;
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.discover-link:hover {
+    text-decoration: underline;
+}

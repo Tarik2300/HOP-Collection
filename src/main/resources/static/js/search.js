@@ -5,6 +5,7 @@ const searchResults = document.getElementById("search-results");
 const statusMessage = document.getElementById("status-message");
 const searchButton = searchForm.querySelector("button");
 
+
 searchForm.addEventListener("submit", async (event) => {
 
     event.preventDefault();
@@ -37,14 +38,28 @@ async function searchBooks(query) {
 
         const books = await response.json();
 
-        displayBooks(books);
+        const collectionResponse = await fetch("/api/collection");
+
+        if (!collectionResponse.ok) {
+            throw new Error("Unable to retrieve collection");
+        }
+
+        const collection = await collectionResponse.json();
+
+        const savedIds = new Set(
+            collection
+                .filter(item => item.source === "OPEN_LIBRARY")
+                .map(item => item.externalId)
+        );
+
+        displayBooks(books, savedIds);
 
     } catch (error) {
 
         console.error(error);
 
         statusMessage.textContent =
-            "Unable to retrieve books. Please try again.";
+            "Unable to retrieve books or collection.";
 
     } finally {
 
@@ -53,7 +68,7 @@ async function searchBooks(query) {
 }
 
 
-function displayBooks(books) {
+function displayBooks(books, savedIds) {
 
     searchResults.replaceChildren();
 
@@ -65,6 +80,7 @@ function displayBooks(books) {
 
     statusMessage.textContent =
         `Showing ${books.length} results`;
+
 
     books.forEach(book => {
 
@@ -93,6 +109,7 @@ function displayBooks(books) {
             cover.textContent = "No cover available";
         }
 
+
         const info = document.createElement("div");
         info.className = "book-info";
 
@@ -100,17 +117,117 @@ function displayBooks(books) {
         title.textContent = book.title;
 
         const author = document.createElement("p");
+
         author.textContent = book.authors?.length
             ? book.authors.join(", ")
             : "Unknown author";
 
         const year = document.createElement("p");
+
         year.textContent =
             book.publishYear ?? "Unknown year";
 
-        info.append(title, author, year);
+
+        // Create the collection button
+
+        const addButton = document.createElement("button");
+
+        addButton.className = "add-button";
+
+        if (savedIds.has(book.externalId)) {
+
+            addButton.textContent = "In collection";
+            addButton.disabled = true;
+
+        } else {
+
+            addButton.textContent = "Add to collection";
+        }
+
+
+        addButton.addEventListener("click", async () => {
+
+            await addToCollection(
+                book,
+                addButton,
+                savedIds
+            );
+        });
+
+
+        info.append(title, author, year, addButton);
+
         card.append(cover, info);
 
         searchResults.appendChild(card);
     });
+}
+
+
+async function getCsrfToken() {
+
+    const response = await fetch("/api/collection/csrf");
+
+    if (!response.ok) {
+        throw new Error("Unable to retrieve CSRF token");
+    }
+
+    return await response.json();
+}
+
+
+async function addToCollection(book, button, savedIds) {
+
+    button.disabled = true;
+    button.textContent = "Adding...";
+
+    try {
+
+        const csrf = await getCsrfToken();
+
+        const response = await fetch("/api/collection", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json",
+                [csrf.headerName]: csrf.token
+            },
+
+            body: JSON.stringify(book)
+        });
+
+
+        if (response.status === 409) {
+
+            throw new Error(
+                "Book already exists or conflicts with existing data."
+            );
+        }
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                `Unable to add book (${response.status})`
+            );
+        }
+
+
+        savedIds.add(book.externalId);
+
+        button.textContent = "In collection";
+
+        statusMessage.textContent =
+            `${book.title} was added to your collection.`;
+
+    } catch (error) {
+
+        console.error(error);
+
+        button.disabled = false;
+        button.textContent = "Add to collection";
+
+        statusMessage.textContent = error.message;
+    }
 }
