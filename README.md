@@ -1,13 +1,14 @@
 # HOP Collection
 
-Webbaseret Java-applikation til administration af bog- og tegneseriesamlinger med opslag via et eksternt metadata-API (Open Library) og kodebaseret dubletkontrol i brugerens egen samling.
+Webbaseret Java-applikation til administration af bog- og tegneseriesamlinger med opslag via et eksternt metadata-API (Open Library) og dubletkontrol med og uden ISBN/EAN i brugerens egen samling.
 
 ## Projektets funktionalitet
 
 - Søgning efter bøger og tegneserier via titel eller ISBN, med tilgængelige metadata fra Open Library.
 - Privat samling med manuel registrering, redigering, sletning, søgning og filtrering.
-- Dubletkontrol via normaliseret ISBN/EAN og udgaveoplysninger i egen samling.
-- Manuel registrering, når API-opslag ikke finder værket eller metadata mangler.
+- Dubletkontrol i egen samling via normaliseret ISBN/EAN, når den findes, samt titel, type og tilgængelige oplysninger om forfatter, udgave, serie og serienummer. Titelmatch er kun en mulig dublet, som brugeren vurderer.
+- Manuel registrering, også uden ISBN/EAN, når API-opslag ikke finder værket eller metadata mangler.
+- Almindelig kamerabaseret stregkodescanning uden AI er en valgfri Could-funktion efter MVP.
 
 Titelbaseret API-søgning er implementeret på main. ISBN-opslag, udgavevalg og den fulde private samling er mål for den videre udvikling.
 
