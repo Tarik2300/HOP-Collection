@@ -3,6 +3,7 @@ package dk.hop.collection.service;
 
 import dk.hop.collection.dto.BookDto;
 import dk.hop.collection.dto.CollectionItemDto;
+import dk.hop.collection.dto.DuplicateMatchDto;
 import dk.hop.collection.dto.ManualPublicationDto;
 import dk.hop.collection.model.CollectionItem;
 import dk.hop.collection.model.Publication;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -107,7 +109,13 @@ public class CollectionService {
 
     @Transactional
     public CollectionItemDto addManualPublication(ManualPublicationDto request) {
+        return addManualPublication(request, false);
+    }
+
+    @Transactional
+    public CollectionItemDto addManualPublication(ManualPublicationDto request, boolean confirmDuplicate) {
         ManualPublicationDto data = validatePublication(request);
+        requireDuplicateConfirmation(data, null, confirmDuplicate);
 
         // A manual item has no external API ID, so use a locally generated ID.
         Publication publication = new Publication(
@@ -130,8 +138,14 @@ public class CollectionService {
 
     @Transactional
     public CollectionItemDto updatePublication(Long id, ManualPublicationDto request) {
+        return updatePublication(id, request, false);
+    }
+
+    @Transactional
+    public CollectionItemDto updatePublication(Long id, ManualPublicationDto request, boolean confirmDuplicate) {
         CollectionItem item = findItem(id);
         ManualPublicationDto data = validatePublication(request);
+        requireDuplicateConfirmation(data, id, confirmDuplicate);
 
         // Each publication currently belongs to at most one collection item.
         // When user ownership is added, edits must remain isolated per user.
@@ -140,6 +154,45 @@ public class CollectionService {
 
         // JPA saves changes to the managed publication when the transaction commits.
         return toDto(item);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DuplicateMatchDto> checkDuplicates(ManualPublicationDto request, Long excludedId) {
+        return findDuplicates(validatePublication(request), excludedId);
+    }
+
+    private void requireDuplicateConfirmation(ManualPublicationDto data, Long excludedId,
+                                              boolean confirmDuplicate) {
+        if (!confirmDuplicate && !findDuplicates(data, excludedId).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Possible duplicate. Confirmation is required.");
+        }
+    }
+
+    private List<DuplicateMatchDto> findDuplicates(ManualPublicationDto data, Long excludedId) {
+        List<DuplicateMatchDto> matches = new ArrayList<>();
+        String code = IsbnEan.comparisonCode(data.isbnEan());
+        String title = normalizeTitle(data.title());
+
+        for (CollectionItem item : collectionItemRepository.findAllByOrderByAddedAtDesc()) {
+            if (item.getId().equals(excludedId)) {
+                continue;
+            }
+
+            Publication publication = item.getPublication();
+            boolean codeMatch = code != null && code.equals(searchCode(publication.getIsbnEan()));
+            boolean titleTypeMatch = data.type() == publication.getType()
+                    && title.equals(normalizeTitle(publication.getTitle()));
+
+            if (codeMatch || titleTypeMatch) {
+                matches.add(new DuplicateMatchDto(toDto(item), codeMatch, titleTypeMatch));
+            }
+        }
+        return matches;
+    }
+
+    private String normalizeTitle(String title) {
+        return title.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
     private ManualPublicationDto validatePublication(ManualPublicationDto request) {

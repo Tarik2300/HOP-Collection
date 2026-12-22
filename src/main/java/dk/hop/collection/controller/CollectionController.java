@@ -3,6 +3,7 @@ package dk.hop.collection.controller;
 
 import dk.hop.collection.dto.BookDto;
 import dk.hop.collection.dto.CollectionItemDto;
+import dk.hop.collection.dto.DuplicateMatchDto;
 import dk.hop.collection.dto.ManualPublicationDto;
 import dk.hop.collection.service.CollectionService;
 import dk.hop.collection.model.PublicationType;
@@ -59,15 +60,24 @@ public class CollectionController {
     @PostMapping("/manual")
     @ResponseStatus(HttpStatus.CREATED)
     public CollectionItemDto addManualPublication(
-            @RequestBody ManualPublicationDto request) {
-        return collectionService.addManualPublication(request);
+            @RequestBody ManualPublicationDto request,
+            @RequestParam(name = "confirmDuplicate", defaultValue = "false") boolean confirmDuplicate) {
+        return collectionService.addManualPublication(request, confirmDuplicate);
+    }
+
+    @PostMapping("/duplicates")
+    public List<DuplicateMatchDto> checkDuplicates(
+            @RequestBody ManualPublicationDto request,
+            @RequestParam(name = "excludeId", required = false) Long excludedId) {
+        return collectionService.checkDuplicates(request, excludedId);
     }
 
     @PutMapping("/{id}")
     public CollectionItemDto updatePublication(
             @PathVariable("id") Long id,
-            @RequestBody ManualPublicationDto request) {
-        return collectionService.updatePublication(id, request);
+            @RequestBody ManualPublicationDto request,
+            @RequestParam(name = "confirmDuplicate", defaultValue = "false") boolean confirmDuplicate) {
+        return collectionService.updatePublication(id, request, confirmDuplicate);
     }
 
     @DeleteMapping("/{id}")

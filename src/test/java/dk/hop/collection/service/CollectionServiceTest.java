@@ -96,7 +96,7 @@ class CollectionServiceTest {
         var request = new ManualPublicationDto("Same title", PublicationType.BOOK,
                 null, null, null, null, null);
         var first = collectionService.addManualPublication(request);
-        var second = collectionService.addManualPublication(request);
+        var second = collectionService.addManualPublication(request, true);
         assertNotEquals(first.id(), second.id());
     }
 
@@ -215,5 +215,79 @@ class CollectionServiceTest {
                 .stream().map(item -> item.id()).toList());
         assertEquals(2, collectionService.getCollection(" ", null).size());
         assertTrue(collectionService.getCollection("missing", PublicationType.BOOK).isEmpty());
+    }
+
+    @Test
+    void matchesNormalizedTitleAndTypeWithoutCode() {
+        var item = collectionService.addManualPublication(new ManualPublicationDto(
+                "My comic", PublicationType.COMIC, "Writer", null, "First", "Series", "2"));
+        var request = new ManualPublicationDto(" MY  COMIC ", PublicationType.COMIC,
+                null, null, "Second", null, null);
+        var matches = collectionService.checkDuplicates(request, null);
+        assertEquals(1, matches.size());
+        assertEquals(item.id(), matches.getFirst().item().id());
+        assertEquals("First", matches.getFirst().item().edition());
+        assertTrue(matches.getFirst().titleTypeMatch());
+        assertFalse(matches.getFirst().codeMatch());
+        assertTrue(collectionService.checkDuplicates(new ManualPublicationDto(
+                "My comic", PublicationType.BOOK, null, null, null, null, null), null).isEmpty());
+    }
+
+    @Test
+    void matchesEquivalentIsbnDespiteDifferentDetails() {
+        var item = collectionService.addManualPublication(new ManualPublicationDto(
+                "Original title", PublicationType.BOOK, null, "0-306-40615-2", null, null, null));
+        var matches = collectionService.checkDuplicates(new ManualPublicationDto(
+                "Other title", PublicationType.COMIC, null, "978-0-306-40615-7", null, null, null), null);
+        assertEquals(1, matches.size());
+        assertEquals(item.id(), matches.getFirst().item().id());
+        assertTrue(matches.getFirst().codeMatch());
+        assertFalse(matches.getFirst().titleTypeMatch());
+    }
+
+    @Test
+    void requiresConfirmationBeforeCreatingDuplicate() {
+        var request = new ManualPublicationDto("Duplicate", PublicationType.BOOK,
+                null, null, null, null, null);
+        collectionService.addManualPublication(request);
+        var exception = assertThrows(ResponseStatusException.class,
+                () -> collectionService.addManualPublication(request));
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        assertEquals(1, collectionService.getCollection().size());
+    }
+
+    @Test
+    void excludesTheItemBeingEdited() {
+        var request = new ManualPublicationDto("Same title", PublicationType.BOOK,
+                null, null, null, null, null);
+        var item = collectionService.addManualPublication(request);
+        assertTrue(collectionService.checkDuplicates(request, item.id()).isEmpty());
+        assertEquals(item.id(), collectionService.updatePublication(item.id(), request).id());
+    }
+
+    @Test
+    void requiresConfirmationBeforeEditingIntoDuplicate() {
+        var first = new ManualPublicationDto("First title", PublicationType.BOOK,
+                null, null, null, null, null);
+        var second = new ManualPublicationDto("Second title", PublicationType.BOOK,
+                null, null, null, null, null);
+        collectionService.addManualPublication(first);
+        var item = collectionService.addManualPublication(second);
+        var exception = assertThrows(ResponseStatusException.class,
+                () -> collectionService.updatePublication(item.id(), first));
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        assertEquals("Second title", collectionService.getCollection().stream()
+                .filter(saved -> saved.id().equals(item.id())).findFirst().orElseThrow().title());
+    }
+
+    @Test
+    void allowsConfirmedDuplicateEdit() {
+        var first = new ManualPublicationDto("First title", PublicationType.BOOK,
+                null, null, null, null, null);
+        collectionService.addManualPublication(first);
+        var item = collectionService.addManualPublication(new ManualPublicationDto(
+                "Other title", PublicationType.BOOK, null, null, null, null, null));
+        assertEquals("First title", collectionService.updatePublication(item.id(), first, true).title());
+        assertEquals(2, collectionService.getCollection().size());
     }
 }
