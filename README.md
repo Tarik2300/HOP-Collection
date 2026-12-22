@@ -2,6 +2,16 @@
 
 Webbaseret Java-applikation til administration af bog- og tegneseriesamlinger med manuel dubletkontrol og opslag via Open Library API.
 
+## Projektets funktionalitet
+
+- Søgning efter bøger og tegneserier via titel, forfatter eller ISBN med tilgængelige metadata fra Open Library.
+- Privat samling med manuel registrering, redigering, sletning, søgning og filtrering.
+- Dubletkontrol i egen samling med og uden ISBN/EAN; titel/type-match er kun en mulig dublet.
+- Manuel registrering, også når API-opslag ikke finder værket eller metadata mangler.
+- Kamerabaseret stregkodescanning uden AI er en valgfri Could-funktion efter MVP.
+
+`dev` er den fælles integrationsbranch for den aktuelle udviklingsversion frem til PB-16. Registrering direkte fra en bekræftet udgave (PB-17), fuld regression, live API-test og gruppereview afventer. `main` opdateres først, når gruppen har godkendt udviklingsversionen.
+
 ## Lokal udvikling
 
 Installér JDK 21 og Git. Hvis du bruger VS Code, installér Extension Pack for Java (`vscjava.vscode-java-pack`). Maven Wrapper henter Maven og projektets afhængigheder ved første kørsel, så der kræves internetadgang.
@@ -11,6 +21,7 @@ Klon projektet og kør disse kommandoer i PowerShell:
 ```powershell
 git clone https://github.com/Tarik2300/HOP-Collection.git
 cd HOP-Collection
+git switch dev
 java -version
 .\mvnw.cmd test
 .\mvnw.cmd spring-boot:run
@@ -64,6 +75,6 @@ Frontend-test (valgfri for udviklere med Node.js): `node --test src/test/js/edit
 ## Samarbejde
 
 - Knyt arbejdet til det relevante PB-kort. Brug GitHub Issues til kodeopgaver og fejl, der skal følges i repoet, og henvis til PB-ID.
-- Opret en branch fra `main` for arbejdet, og henvis til PB-ID i pull requesten.
-- Kør relevante tests og opdatér dokumentationen inden review. Et andet gruppemedlem gennemgår ændringen før merge.
+- Opret en kortlivet PB-/feature-branch fra `dev`, og opret pull request tilbage til `dev`. Henvis til PB-ID. Når integrationsversionen er testet og godkendt, opret en pull request fra `dev` til `main`.
+- Kør relevante tests og opdatér dokumentationen inden review. Et andet gruppemedlem gennemgår ændringen før merge. Den fælles GitHub Actions-workflow kører Maven-, frontend- og regressionstests ved push til `dev` og pull requests til `dev` og `main`.
 - Opbevar API-nøgler i lokale miljøvariabler.
