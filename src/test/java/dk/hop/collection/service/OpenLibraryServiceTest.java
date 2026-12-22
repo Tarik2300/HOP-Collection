@@ -78,6 +78,48 @@ class OpenLibraryServiceTest {
     }
 
     @Test
+    void searchesByNormalizedIsbn10() {
+        server.expect(requestTo(startsWith("https://openlibrary.org/search.json?")))
+                .andExpect(request -> assertThat(request.getURI().getQuery())
+                        .contains("q=isbn:0441172717"))
+                .andRespond(withSuccess("""
+                        {"docs":[{"key":"/works/OL1W","title":"Dune"}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThat(service.searchBooks("0-441-17271-7")).extracting(BookDto::title)
+                .containsExactly("Dune");
+        server.verify();
+    }
+
+    @Test
+    void searchesByNormalizedIsbn13() {
+        server.expect(requestTo(startsWith("https://openlibrary.org/search.json?")))
+                .andExpect(request -> assertThat(request.getURI().getQuery())
+                        .contains("q=isbn:9780441172719"))
+                .andRespond(withSuccess("{\"docs\":[]}", MediaType.APPLICATION_JSON));
+
+        assertThat(service.searchBooks("978 0 441 17271 9")).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    void keepsNumericTitleAsText() {
+        server.expect(requestTo(startsWith("https://openlibrary.org/search.json?")))
+                .andExpect(queryParam("q", "1984"))
+                .andRespond(withSuccess("{\"docs\":[]}", MediaType.APPLICATION_JSON));
+
+        assertThat(service.searchBooks("1984")).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    void rejectsInvalidIsbnWithoutCallingApi() {
+        assertThatThrownBy(() -> service.searchBooks("9780441172710"))
+                .isInstanceOf(IllegalArgumentException.class);
+        server.verify();
+    }
+
+    @Test
     void rejectsMalformedResponse() {
         server.expect(requestTo(startsWith("https://openlibrary.org/search.json?")))
                 .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
