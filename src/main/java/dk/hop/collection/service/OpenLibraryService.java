@@ -22,6 +22,8 @@ public class OpenLibraryService {
 
     public List<BookDto> searchBooks(String query) {
 
+        String apiQuery = IsbnEan.openLibraryQuery(query);
+
         JsonNode response = restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/search.json")
@@ -30,7 +32,7 @@ public class OpenLibraryService {
                         .queryParam("fields",
                                 "key,title,author_name," +
                                 "first_publish_year,cover_i")
-                        .build(query))
+                        .build(apiQuery))
                 .retrieve()
                 .body(JsonNode.class);
 
