@@ -48,6 +48,19 @@ Ved ISBN-søgning vises udgaven kun, hvis det returnerede udgave-ISBN matcher de
 
 Den eksisterende registreringsknap registrerer fortsat værket, ikke den foreslåede udgave. PB-16 kontrollerer den bekræftede udgave mod egen samling, og PB-17 forudfylder den manuelle formular. Der ændres ikke på databasemodellen i PB-15.
 
+## Dubletkontrol fra API-resultat (PB-16)
+
+Åbn **Check my collection** på et søgeresultat, vælg bog/tegneserie og bekræft titel samt valgfrie metadata. ISBN/EAN må rettes eller fjernes. Klik **Confirm and check**. Samme `POST /api/collection/duplicates` og CSRF-token som den manuelle registrering anvendes; CollectionService sammenligner kun den indloggede brugers poster. Ingen API-kald eller databaseændringer er nødvendige under kontrollen.
+
+- Kodematch: samme normaliserede ISBN/EAN (inkl. ISBN-10/13-ækvivalens).
+- Mulig dublet: normaliseret titel og type matcher; sammenlign oplysninger om udgaven.
+- Intet match: gælder kun de indsendte oplysninger.
+- Utilstrækkelige/ugyldige oplysninger: manglende titel/type eller ugyldig kode. API-/netværksfejl vises særskilt.
+
+Kontrollen viser eksisterende posters titel, type, forfatter, kode, udgave og serie hvor tilgængelige. Den gemmer intet og påstår ikke, at et kodematch er en sikker identisk udgave. Den tidligere værkregistrering er separat; udgaveregistrering følger PB-17.
+
+Frontend-test (valgfri for udviklere med Node.js): `node --test src/test/js/edition-check.test.cjs`. Spring-testen i CollectionOwnershipTest kontrollerer read-only API-kald, kodeækvivalens, ejeradskillelse og manglende/ugyldige felter.
+
 ## Samarbejde
 
 - Knyt arbejdet til det relevante PB-kort. Brug GitHub Issues til kodeopgaver og fejl, der skal følges i repoet, og henvis til PB-ID.
