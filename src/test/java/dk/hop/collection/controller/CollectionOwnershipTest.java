@@ -98,6 +98,39 @@ class CollectionOwnershipTest {
     }
 
     @Test
+    void confirmedEditionCheckIsReadOnlyAndPrivate() throws Exception {
+        create(alice, """
+                {"title":"Dune","type":"BOOK","isbnEan":"9780441172719","edition":"Paperback"}
+                """);
+        String candidate = """
+                {"title":"Dune","type":"BOOK","isbnEan":"0-441-17271-7","edition":"Different printing"}
+                """;
+        mvc.perform(alice.write(post(API + "/duplicates")).content(candidate))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].codeMatch").value(true))
+                .andExpect(jsonPath("$[0].item.edition").value("Paperback"));
+        mvc.perform(bob.write(post(API + "/duplicates")).content(candidate))
+                .andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(alice.write(post(API + "/duplicates")).content("""
+                {"title":"Dune","type":"BOOK","edition":"Hardcover"}
+                """)).andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].codeMatch").value(false))
+                .andExpect(jsonPath("$[0].titleTypeMatch").value(true));
+        mvc.perform(alice.write(post(API + "/duplicates")).content("""
+                {"title":"Dune","type":"COMIC"}
+                """)).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(alice.write(post(API + "/duplicates")).content("""
+                {"title":"Dune"}
+                """)).andExpect(status().isBadRequest());
+        mvc.perform(alice.write(post(API + "/duplicates")).content("""
+                {"title":"Dune","type":"BOOK","isbnEan":"9780441172710"}
+                """)).andExpect(status().isBadRequest());
+        mvc.perform(get(API).session(alice.session())).andExpect(jsonPath("$", hasSize(1)));
+        mvc.perform(get(API).session(bob.session())).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
     void cannotEditDeleteOrExcludeAnotherUsersItem() throws Exception {
         long id = create(alice, BOOK);
         mvc.perform(bob.write(put(API + "/" + id)).content("""
