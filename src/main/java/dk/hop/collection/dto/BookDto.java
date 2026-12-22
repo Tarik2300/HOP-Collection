@@ -7,6 +7,12 @@ public record BookDto(
         String title,
         List<String> authors,
         Integer publishYear,
-        String coverUrl
+        String coverUrl,
+        EditionDto edition
 ) {
+    // Keep existing work-only registrations and tests compatible.
+    public BookDto(String externalId, String title, List<String> authors,
+                   Integer publishYear, String coverUrl) {
+        this(externalId, title, authors, publishYear, coverUrl, null);
+    }
 }
