@@ -38,6 +38,11 @@ async function searchBooks(query) {
 
         const books = await response.json();
 
+        if (books.length === 0) {
+            displayBooks(books, new Set());
+            return;
+        }
+
         const collectionResponse = await fetch("/api/collection");
 
         if (!collectionResponse.ok) {
@@ -59,7 +64,7 @@ async function searchBooks(query) {
         console.error(error);
 
         statusMessage.textContent =
-            "Unable to retrieve books or collection.";
+            "Search is unavailable right now. Try again or register the book manually in My Collection.";
 
     } finally {
 
