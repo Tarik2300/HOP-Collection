@@ -18,11 +18,11 @@ java -version
 
 På macOS og Linux kan du køre `sh ./mvnw test` og `sh ./mvnw spring-boot:run`. Projektet er startet, når loggen viser `Started HopCollectionApplication`. Åbn <http://localhost:8080/register> for at oprette en konto, og log ind på <http://localhost:8080/login>. Herefter kan samlingen og API-søgningen bruges. Stop serveren med Ctrl+C.
 
-Applikationen bruger filbaseret H2 lokalt. Brugeroprettelse og sessionsbaseret login er implementeret. Samlingen er fortsat fælles for indloggede brugere; individuel brugerrelation og ejerskab følger næste trin i PB-05. Denne udviklingsversion er ikke klar til offentlig drift.
+Applikationen bruger filbaseret H2 lokalt. Brugeroprettelse og sessionsbaseret login er implementeret. Hver samlingspost tilhører den indloggede bruger. Samlingsopslag, søgning, dubletkontrol, ændring og sletning begrænses på serveren til ejeren. Gamle samlingsposter fra før ejerskab bevares uden ejer, men vises ikke for nogen bruger. De overtages ikke automatisk; afklar eventuel manuel migration med gruppen. Denne udviklingsversion er ikke gennemgået til offentlig drift.
 
 ## Tests (Sprint 2)
 
-Kør `./mvnw test` (Windows: `.\mvnw.cmd test`). JUnit-testerne dækker normalisering af ISBN/EAN, service og REST-endpoints med en særskilt H2-testdatabase i hukommelsen. CRUD, søgning, validering, dubletkontrol og CSRF ved skrivekald testes uden eksternt API. Registrering, login og logout testes også. Adskillelse mellem brugere afventer ejerskab i PB-05.
+Kør `./mvnw test` (Windows: `.\mvnw.cmd test`). JUnit-testerne dækker normalisering af ISBN/EAN, service og REST-endpoints med en særskilt H2-testdatabase i hukommelsen. CRUD, søgning, validering, dubletkontrol og CSRF ved skrivekald testes uden eksternt API. Registrering, login og logout testes også. Adskillelse mellem brugere testes med to separate logins, inklusive direkte forsøg på at ændre og slette andres poster.
 
 ## Samarbejde
 

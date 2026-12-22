@@ -6,9 +6,11 @@ import dk.hop.collection.dto.CollectionItemDto;
 import dk.hop.collection.dto.DuplicateMatchDto;
 import dk.hop.collection.dto.ManualPublicationDto;
 import dk.hop.collection.model.CollectionItem;
+import dk.hop.collection.model.AppUser;
 import dk.hop.collection.model.Publication;
 import dk.hop.collection.model.PublicationType;
 import dk.hop.collection.repository.CollectionItemRepository;
+import dk.hop.collection.repository.AppUserRepository;
 import dk.hop.collection.repository.PublicationRepository;
 
 import org.springframework.http.HttpStatus;
@@ -26,29 +28,33 @@ public class CollectionService {
 
     private final PublicationRepository publicationRepository;
     private final CollectionItemRepository collectionItemRepository;
+    private final AppUserRepository userRepository;
 
 
     public CollectionService(
             PublicationRepository publicationRepository,
-            CollectionItemRepository collectionItemRepository) {
+            CollectionItemRepository collectionItemRepository,
+            AppUserRepository userRepository) {
 
         this.publicationRepository = publicationRepository;
         this.collectionItemRepository = collectionItemRepository;
+        this.userRepository = userRepository;
     }
 
 
     @Transactional(readOnly = true)
-    public List<CollectionItemDto> getCollection() {
-        return getCollection(null, null);
+    public List<CollectionItemDto> getCollection(String username) {
+        return getCollection(username, null, null);
     }
 
     @Transactional(readOnly = true)
-    public List<CollectionItemDto> getCollection(String query, PublicationType type) {
+    public List<CollectionItemDto> getCollection(String username, String query, PublicationType type) {
+        AppUser owner = requireOwner(username);
         String search = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
         String code = searchCode(search);
 
         return collectionItemRepository
-                .findAllByOrderByAddedAtDesc()
+                .findAllByOwner_IdOrderByAddedAtDesc(owner.getId())
                 .stream()
                 .filter(item -> type == null || item.getPublication().getType() == type)
                 .filter(item -> matchesSearch(item.getPublication(), search, code))
@@ -78,19 +84,25 @@ public class CollectionService {
 
 
     @Transactional
-    public CollectionItemDto addBook(BookDto book) {
+    public CollectionItemDto addBook(String username, BookDto book) {
+
+        AppUser owner = requireOwner(username);
 
         validateBook(book);
 
+        // Each owner gets a private copy of the external publication.
+        // The existing unique source/storage-key constraint prevents concurrent duplicates.
+        String storageKey = owner.getId() + ":" + book.externalId();
+
         Publication publication = publicationRepository
-                .findBySourceAndExternalId(
+                .findBySourceAndStorageKey(
                         "OPEN_LIBRARY",
-                        book.externalId()
+                        storageKey
                 )
-                .orElseGet(() -> createPublication(book));
+                .orElseGet(() -> createPublication(book, storageKey));
 
         if (collectionItemRepository
-                .existsByPublication_Id(publication.getId())) {
+                .existsByOwner_IdAndPublication_Id(owner.getId(), publication.getId())) {
 
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -98,7 +110,7 @@ public class CollectionService {
             );
         }
 
-        CollectionItem item = new CollectionItem(publication);
+        CollectionItem item = new CollectionItem(publication, owner);
 
         CollectionItem savedItem =
                 collectionItemRepository.save(item);
@@ -108,14 +120,15 @@ public class CollectionService {
 
 
     @Transactional
-    public CollectionItemDto addManualPublication(ManualPublicationDto request) {
-        return addManualPublication(request, false);
+    public CollectionItemDto addManualPublication(String username, ManualPublicationDto request) {
+        return addManualPublication(username, request, false);
     }
 
     @Transactional
-    public CollectionItemDto addManualPublication(ManualPublicationDto request, boolean confirmDuplicate) {
+    public CollectionItemDto addManualPublication(String username, ManualPublicationDto request, boolean confirmDuplicate) {
+        AppUser owner = requireOwner(username);
         ManualPublicationDto data = validatePublication(request);
-        requireDuplicateConfirmation(data, null, confirmDuplicate);
+        requireDuplicateConfirmation(owner, data, null, confirmDuplicate);
 
         // A manual item has no external API ID, so use a locally generated ID.
         Publication publication = new Publication(
@@ -133,22 +146,22 @@ public class CollectionService {
         );
 
         Publication saved = publicationRepository.save(publication);
-        return toDto(collectionItemRepository.save(new CollectionItem(saved)));
+        return toDto(collectionItemRepository.save(new CollectionItem(saved, owner)));
     }
 
     @Transactional
-    public CollectionItemDto updatePublication(Long id, ManualPublicationDto request) {
-        return updatePublication(id, request, false);
+    public CollectionItemDto updatePublication(String username, Long id, ManualPublicationDto request) {
+        return updatePublication(username, id, request, false);
     }
 
     @Transactional
-    public CollectionItemDto updatePublication(Long id, ManualPublicationDto request, boolean confirmDuplicate) {
-        CollectionItem item = findItem(id);
+    public CollectionItemDto updatePublication(String username, Long id, ManualPublicationDto request, boolean confirmDuplicate) {
+        AppUser owner = requireOwner(username);
+        CollectionItem item = findItem(owner, id);
         ManualPublicationDto data = validatePublication(request);
-        requireDuplicateConfirmation(data, id, confirmDuplicate);
+        requireDuplicateConfirmation(owner, data, id, confirmDuplicate);
 
-        // Each publication currently belongs to at most one collection item.
-        // When user ownership is added, edits must remain isolated per user.
+        // This publication belongs to this collection item alone.
         item.getPublication().updateDetails(data.title(), data.authors(), data.type(),
                 data.isbnEan(), data.edition(), data.seriesName(), data.seriesNumber());
 
@@ -157,24 +170,28 @@ public class CollectionService {
     }
 
     @Transactional(readOnly = true)
-    public List<DuplicateMatchDto> checkDuplicates(ManualPublicationDto request, Long excludedId) {
-        return findDuplicates(validatePublication(request), excludedId);
+    public List<DuplicateMatchDto> checkDuplicates(String username, ManualPublicationDto request, Long excludedId) {
+        AppUser owner = requireOwner(username);
+        if (excludedId != null) {
+            findItem(owner, excludedId);
+        }
+        return findDuplicates(owner, validatePublication(request), excludedId);
     }
 
-    private void requireDuplicateConfirmation(ManualPublicationDto data, Long excludedId,
+    private void requireDuplicateConfirmation(AppUser owner, ManualPublicationDto data, Long excludedId,
                                               boolean confirmDuplicate) {
-        if (!confirmDuplicate && !findDuplicates(data, excludedId).isEmpty()) {
+        if (!confirmDuplicate && !findDuplicates(owner, data, excludedId).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Possible duplicate. Confirmation is required.");
         }
     }
 
-    private List<DuplicateMatchDto> findDuplicates(ManualPublicationDto data, Long excludedId) {
+    private List<DuplicateMatchDto> findDuplicates(AppUser owner, ManualPublicationDto data, Long excludedId) {
         List<DuplicateMatchDto> matches = new ArrayList<>();
         String code = IsbnEan.comparisonCode(data.isbnEan());
         String title = normalizeTitle(data.title());
 
-        for (CollectionItem item : collectionItemRepository.findAllByOrderByAddedAtDesc()) {
+        for (CollectionItem item : collectionItemRepository.findAllByOwner_IdOrderByAddedAtDesc(owner.getId())) {
             if (item.getId().equals(excludedId)) {
                 continue;
             }
@@ -234,19 +251,27 @@ public class CollectionService {
     }
 
     @Transactional
-    public void removeBook(Long id) {
-
-        collectionItemRepository.delete(findItem(id));
+    public void removeBook(String username, Long id) {
+        AppUser owner = requireOwner(username);
+        collectionItemRepository.delete(findItem(owner, id));
     }
 
-    private CollectionItem findItem(Long id) {
-        return collectionItemRepository.findById(id)
+    private AppUser requireOwner(String username) {
+        if (username == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    }
+
+    private CollectionItem findItem(AppUser owner, Long id) {
+        return collectionItemRepository.findByIdAndOwner_Id(id, owner.getId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Collection item not found"));
     }
 
 
-    private Publication createPublication(BookDto book) {
+    private Publication createPublication(BookDto book, String storageKey) {
 
         String authors =
                 book.authors() == null || book.authors().isEmpty()
@@ -254,7 +279,7 @@ public class CollectionService {
                         : String.join(", ", book.authors());
 
         Publication publication = new Publication(
-                book.externalId(),
+                storageKey,
                 "OPEN_LIBRARY",
                 book.title(),
                 authors,
@@ -263,6 +288,7 @@ public class CollectionService {
                 PublicationType.BOOK
         );
 
+        publication.setApiWorkId(book.externalId());
         return publicationRepository.save(publication);
     }
 

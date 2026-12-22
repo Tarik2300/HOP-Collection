@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.security.Principal;
 
 @RestController
 @RequestMapping("/api/collection")
@@ -32,20 +33,22 @@ public class CollectionController {
 
     @GetMapping
     public List<CollectionItemDto> getCollection(
+            Principal principal,
             @RequestParam(name = "q", required = false) String query,
             @RequestParam(name = "type", required = false) PublicationType type) {
 
-        return collectionService.getCollection(query, type);
+        return collectionService.getCollection(principal.getName(), query, type);
     }
 
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CollectionItemDto addBook(
+            Principal principal,
             @RequestBody BookDto book) {
 
         try {
-            return collectionService.addBook(book);
+            return collectionService.addBook(principal.getName(), book);
 
         } catch (DataIntegrityViolationException exception) {
 
@@ -60,31 +63,34 @@ public class CollectionController {
     @PostMapping("/manual")
     @ResponseStatus(HttpStatus.CREATED)
     public CollectionItemDto addManualPublication(
+            Principal principal,
             @RequestBody ManualPublicationDto request,
             @RequestParam(name = "confirmDuplicate", defaultValue = "false") boolean confirmDuplicate) {
-        return collectionService.addManualPublication(request, confirmDuplicate);
+        return collectionService.addManualPublication(principal.getName(), request, confirmDuplicate);
     }
 
     @PostMapping("/duplicates")
     public List<DuplicateMatchDto> checkDuplicates(
+            Principal principal,
             @RequestBody ManualPublicationDto request,
             @RequestParam(name = "excludeId", required = false) Long excludedId) {
-        return collectionService.checkDuplicates(request, excludedId);
+        return collectionService.checkDuplicates(principal.getName(), request, excludedId);
     }
 
     @PutMapping("/{id}")
     public CollectionItemDto updatePublication(
+            Principal principal,
             @PathVariable("id") Long id,
             @RequestBody ManualPublicationDto request,
             @RequestParam(name = "confirmDuplicate", defaultValue = "false") boolean confirmDuplicate) {
-        return collectionService.updatePublication(id, request, confirmDuplicate);
+        return collectionService.updatePublication(principal.getName(), id, request, confirmDuplicate);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void removeBook(@PathVariable("id") Long id) {
+    public void removeBook(Principal principal, @PathVariable("id") Long id) {
 
-        collectionService.removeBook(id);
+        collectionService.removeBook(principal.getName(), id);
     }
 
 

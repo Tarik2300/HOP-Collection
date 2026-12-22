@@ -8,8 +8,8 @@ import java.util.Optional;
 public interface PublicationRepository
         extends JpaRepository<Publication, Long> {
 
-    Optional<Publication> findBySourceAndExternalId(
+    Optional<Publication> findBySourceAndStorageKey(
             String source,
-            String externalId
+            String storageKey
     );
 }

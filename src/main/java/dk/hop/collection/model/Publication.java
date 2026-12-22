@@ -17,7 +17,11 @@ public class Publication {
     private Long id;
 
     @Column(name = "external_id", nullable = false)
-    private String externalId;
+    private String storageKey;
+
+    // The real external work ID is kept separately from the owner-specific storage key.
+    @Column(name = "api_work_id")
+    private String apiWorkId;
 
     @Column(nullable = false)
     private String source;
@@ -50,7 +54,7 @@ public class Publication {
 
 
     public Publication(
-            String externalId,
+            String storageKey,
             String source,
             String title,
             String authors,
@@ -58,12 +62,12 @@ public class Publication {
             String coverUrl,
             PublicationType type) {
 
-        this(externalId, source, title, authors, publishYear, coverUrl, type,
+        this(storageKey, source, title, authors, publishYear, coverUrl, type,
                 null, null, null, null);
     }
 
     public Publication(
-            String externalId,
+            String storageKey,
             String source,
             String title,
             String authors,
@@ -75,7 +79,7 @@ public class Publication {
             String seriesName,
             String seriesNumber) {
 
-        this.externalId = externalId;
+        this.storageKey = storageKey;
         this.source = source;
         this.title = title;
         this.authors = authors;
@@ -106,7 +110,11 @@ public class Publication {
     }
 
     public String getExternalId() {
-        return externalId;
+        return apiWorkId != null ? apiWorkId : storageKey;
+    }
+
+    public void setApiWorkId(String apiWorkId) {
+        this.apiWorkId = apiWorkId;
     }
 
     public String getSource() {
