@@ -32,3 +32,8 @@ replay_pid*
 !.env.example
 *.mv.db
 *.trace.db
+
+# Local database
+/data/
+*.mv.db
+*.trace.db

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create account | HOP Collection</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header>
+    <nav>
+        <h2>HOP Collection</h2>
+        <div class="nav-links">
+            <a href="/login">Log in</a>
+        </div>
+    </nav>
+</header>
+<main>
+    <section class="account-panel">
+        <h1>Create account</h1>
+        <p th:if="${error}" th:text="${error}" class="account-error" role="alert"></p>
+        <form th:action="@{/register}" method="post" class="account-form">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" th:value="${username}"
+                   maxlength="100" autocomplete="username" required>
+
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" minlength="12"
+                   autocomplete="new-password" aria-describedby="password-help" required>
+            <p id="password-help">At least 12 characters and at most 72 UTF-8 bytes.</p>
+
+            <button type="submit">Create account</button>
+        </form>
+        <p>Already have an account? <a href="/login">Log in</a></p>
+    </section>
+</main>
+</body>
+</html>

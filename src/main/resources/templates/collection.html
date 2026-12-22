@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>My Collection - HOP Collection</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/collection.js" defer></script>
+</head>
+
+<body>
+
+    <header>
+        <nav>
+            <h2>HOP Collection</h2>
+
+            <div class="nav-links">
+                <a href="/">Home</a>
+                <a href="/collection.html">My Collection</a>
+                <form th:action="@{/logout}" method="post">
+                    <button type="submit" class="nav-logout">Log out</button>
+                </form>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="search-section">
+
+            <h1>My Collection</h1>
+            <p>Manage your personal library.</p>
+
+            <a href="/" class="discover-link">
+                + Discover more books
+            </a>
+
+        </section>
+
+        <section class="registration-section">
+            <h2 id="registration-heading">Register manually</h2>
+
+            <form id="registration-form">
+                <label for="title">Title (required)</label>
+                <input id="title" name="title" required maxlength="1000">
+
+                <label for="type">Type (required)</label>
+                <select id="type" name="type" required>
+                    <option value="BOOK">Book</option>
+                    <option value="COMIC">Comic</option>
+                </select>
+
+                <label for="authors">Author</label>
+                <input id="authors" name="authors" maxlength="2000">
+
+                <label for="isbnEan">ISBN/EAN (optional)</label>
+                <input id="isbnEan" name="isbnEan" maxlength="32">
+
+                <label for="edition">Edition</label>
+                <input id="edition" name="edition" maxlength="255">
+
+                <label for="seriesName">Series name</label>
+                <input id="seriesName" name="seriesName" maxlength="255">
+
+                <label for="seriesNumber">Series number</label>
+                <input id="seriesNumber" name="seriesNumber" maxlength="255">
+
+                <button type="button" id="check-duplicates">Check for duplicates</button>
+                <div id="duplicate-results" role="status" hidden></div>
+                <button type="submit">Add to collection</button>
+                <button type="button" id="cancel-edit" hidden>Cancel edit</button>
+                <p id="registration-status" role="status"></p>
+            </form>
+        </section>
+
+        <section class="collection-filter">
+            <h2>Search your collection</h2>
+            <form id="collection-filter-form">
+                <label for="collection-search">Title, series or ISBN/EAN</label>
+                <input id="collection-search" name="q" placeholder="Search your collection">
+                <label for="collection-type-filter">Type</label>
+                <select id="collection-type-filter" name="type">
+                    <option value="">All types</option>
+                    <option value="BOOK">Book</option>
+                    <option value="COMIC">Comic</option>
+                </select>
+                <button type="submit">Search collection</button>
+                <button type="button" id="clear-filters">Clear filters</button>
+            </form>
+        </section>
+
+        <p id="status-message" role="status"></p>
+
+        <section id="collection-results"
+                 class="book-grid">
+        </section>
+
+    </main>
+
+</body>
+</html>
