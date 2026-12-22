@@ -246,3 +246,15 @@ button:disabled {
 .book-info {
     overflow-wrap: anywhere;
 }
+
+
+.edit-button {
+    width: 100%;
+    margin-bottom: 8px;
+    font-size: 13px;
+    padding: 10px 12px;
+}
+
+#cancel-edit {
+    background-color: #64748b;
+}

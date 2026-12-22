@@ -38,7 +38,7 @@
         </section>
 
         <section class="registration-section">
-            <h2>Register manually</h2>
+            <h2 id="registration-heading">Register manually</h2>
 
             <form id="registration-form">
                 <label for="title">Title (required)</label>
@@ -66,6 +66,7 @@
                 <input id="seriesNumber" name="seriesNumber" maxlength="255">
 
                 <button type="submit">Add to collection</button>
+                <button type="button" id="cancel-edit" hidden>Cancel edit</button>
                 <p id="registration-status" role="status"></p>
             </form>
         </section>

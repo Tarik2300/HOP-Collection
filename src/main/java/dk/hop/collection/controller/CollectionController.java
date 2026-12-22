@@ -60,6 +60,13 @@ public class CollectionController {
         return collectionService.addManualPublication(request);
     }
 
+    @PutMapping("/{id}")
+    public CollectionItemDto updatePublication(
+            @PathVariable("id") Long id,
+            @RequestBody ManualPublicationDto request) {
+        return collectionService.updatePublication(id, request);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeBook(@PathVariable("id") Long id) {

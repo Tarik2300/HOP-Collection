@@ -77,17 +77,47 @@ public class CollectionService {
 
     @Transactional
     public CollectionItemDto addManualPublication(ManualPublicationDto request) {
+        ManualPublicationDto data = validatePublication(request);
+
+        // A manual item has no external API ID, so use a locally generated ID.
+        Publication publication = new Publication(
+                UUID.randomUUID().toString(),
+                "MANUAL",
+                data.title(),
+                data.authors(),
+                null,
+                null,
+                data.type(),
+                data.isbnEan(),
+                data.edition(),
+                data.seriesName(),
+                data.seriesNumber()
+        );
+
+        Publication saved = publicationRepository.save(publication);
+        return toDto(collectionItemRepository.save(new CollectionItem(saved)));
+    }
+
+    @Transactional
+    public CollectionItemDto updatePublication(Long id, ManualPublicationDto request) {
+        CollectionItem item = findItem(id);
+        ManualPublicationDto data = validatePublication(request);
+
+        // Each publication currently belongs to at most one collection item.
+        // When user ownership is added, edits must remain isolated per user.
+        item.getPublication().updateDetails(data.title(), data.authors(), data.type(),
+                data.isbnEan(), data.edition(), data.seriesName(), data.seriesNumber());
+
+        // JPA saves changes to the managed publication when the transaction commits.
+        return toDto(item);
+    }
+
+    private ManualPublicationDto validatePublication(ManualPublicationDto request) {
         if (request == null || request.title() == null
                 || request.title().isBlank() || request.type() == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Title and type are required");
         }
-
-        String title = optionalText(request.title(), 1000);
-        String authors = optionalText(request.authors(), 2000);
-        String edition = optionalText(request.edition(), 255);
-        String seriesName = optionalText(request.seriesName(), 255);
-        String seriesNumber = optionalText(request.seriesNumber(), 255);
 
         String isbnEan;
         try {
@@ -97,23 +127,15 @@ public class CollectionService {
                     HttpStatus.BAD_REQUEST, "Invalid ISBN/EAN");
         }
 
-        // A manual item has no external API ID, so use a locally generated ID.
-        Publication publication = new Publication(
-                UUID.randomUUID().toString(),
-                "MANUAL",
-                title,
-                authors,
-                null,
-                null,
+        return new ManualPublicationDto(
+                optionalText(request.title(), 1000),
                 request.type(),
+                optionalText(request.authors(), 2000),
                 isbnEan,
-                edition,
-                seriesName,
-                seriesNumber
+                optionalText(request.edition(), 255),
+                optionalText(request.seriesName(), 255),
+                optionalText(request.seriesNumber(), 255)
         );
-
-        Publication saved = publicationRepository.save(publication);
-        return toDto(collectionItemRepository.save(new CollectionItem(saved)));
     }
 
     private String optionalText(String value, int maxLength) {
@@ -131,14 +153,13 @@ public class CollectionService {
     @Transactional
     public void removeBook(Long id) {
 
-        CollectionItem item = collectionItemRepository
-                .findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Collection item not found"
-                ));
+        collectionItemRepository.delete(findItem(id));
+    }
 
-        collectionItemRepository.delete(item);
+    private CollectionItem findItem(Long id) {
+        return collectionItemRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Collection item not found"));
     }
 
 

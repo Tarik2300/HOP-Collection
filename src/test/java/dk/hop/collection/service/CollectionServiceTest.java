@@ -3,6 +3,7 @@ package dk.hop.collection.service;
 import dk.hop.collection.dto.BookDto;
 import dk.hop.collection.dto.ManualPublicationDto;
 import dk.hop.collection.model.PublicationType;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +24,9 @@ class CollectionServiceTest {
 
     @Autowired
     private CollectionService collectionService;
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Test
     void registersBookWithoutCodeOrApi() {
@@ -94,5 +98,72 @@ class CollectionServiceTest {
         var first = collectionService.addManualPublication(request);
         var second = collectionService.addManualPublication(request);
         assertNotEquals(first.id(), second.id());
+    }
+
+    @Test
+    void editsPublicationAndPersistsChanges() {
+        var original = collectionService.addManualPublication(
+                new ManualPublicationDto("Original", PublicationType.BOOK,
+                        "Author", null, "First", null, null));
+        Long id = original.id();
+
+        collectionService.updatePublication(id,
+                new ManualPublicationDto("Updated", PublicationType.COMIC,
+                        null, "978-0-306-40615-7", null, "New series", "2"));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        var updated = collectionService.getCollection().stream()
+                .filter(item -> item.id().equals(id)).findFirst().orElseThrow();
+
+        assertEquals("Updated", updated.title());
+        assertEquals("COMIC", updated.type());
+        assertNull(updated.authors());
+        assertNull(updated.edition());
+        assertEquals("9780306406157", updated.isbnEan());
+        assertEquals("New series", updated.seriesName());
+        assertEquals("2", updated.seriesNumber());
+        assertNotNull(updated.addedAt());
+    }
+
+    @Test
+    void rejectsInvalidEditWithoutChangingTitle() {
+        var original = collectionService.addManualPublication(
+                new ManualPublicationDto("Original", PublicationType.BOOK,
+                        null, null, null, null, null));
+
+        var invalid = new ManualPublicationDto("Changed", PublicationType.COMIC,
+                null, "123", null, null, null);
+
+        var exception = assertThrows(ResponseStatusException.class,
+                () -> collectionService.updatePublication(original.id(), invalid));
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
+        var stored = collectionService.getCollection().stream()
+                .filter(item -> item.id().equals(original.id())).findFirst().orElseThrow();
+        assertEquals("Original", stored.title());
+        assertEquals("BOOK", stored.type());
+    }
+
+    @Test
+    void removesCollectionItem() {
+        var item = collectionService.addManualPublication(
+                new ManualPublicationDto("Remove me", PublicationType.BOOK,
+                        null, null, null, null, null));
+        collectionService.removeBook(item.id());
+        entityManager.flush();
+        entityManager.clear();
+        assertTrue(collectionService.getCollection().stream()
+                .noneMatch(saved -> saved.id().equals(item.id())));
+    }
+
+    @Test
+    void rejectsEditingUnknownItem() {
+        var request = new ManualPublicationDto("Missing", PublicationType.BOOK,
+                null, null, null, null, null);
+        var exception = assertThrows(ResponseStatusException.class,
+                () -> collectionService.updatePublication(-1L, request));
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
     }
 }

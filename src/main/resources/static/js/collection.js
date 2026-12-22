@@ -8,13 +8,47 @@ const statusMessage =
 
 const registrationForm = document.getElementById("registration-form");
 const registrationStatus = document.getElementById("registration-status");
+const registrationHeading = document.getElementById("registration-heading");
+const cancelEdit = document.getElementById("cancel-edit");
+const submitButton = registrationForm.querySelector('button[type="submit"]');
+let editingId = null;
+
+cancelEdit.addEventListener("click", () => {
+    resetRegistrationForm();
+    registrationStatus.textContent = "";
+});
+
+function resetRegistrationForm() {
+    editingId = null;
+    registrationForm.reset();
+    registrationHeading.textContent = "Register manually";
+    submitButton.textContent = "Add to collection";
+    cancelEdit.hidden = true;
+}
+
+function editPublication(item) {
+    if (submitButton.disabled) {
+        return;
+    }
+
+    editingId = item.id;
+    const fields = ["title", "type", "authors", "isbnEan", "edition", "seriesName", "seriesNumber"];
+    fields.forEach(field => {
+        registrationForm.elements.namedItem(field).value = item[field] ?? "";
+    });
+    registrationHeading.textContent = "Edit publication";
+    submitButton.textContent = "Save changes";
+    cancelEdit.hidden = false;
+    registrationStatus.textContent = "";
+    registrationForm.elements.namedItem("title").focus();
+}
 
 document.addEventListener("DOMContentLoaded", loadCollection);
 
 registrationForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    const button = registrationForm.querySelector("button");
+    const button = submitButton;
     const publication = Object.fromEntries(new FormData(registrationForm));
 
     if (!publication.title.trim()) {
@@ -23,12 +57,15 @@ registrationForm.addEventListener("submit", async (event) => {
     }
 
     button.disabled = true;
+    cancelEdit.disabled = true;
+    const isEditing = editingId !== null;
     registrationStatus.textContent = "Saving...";
 
     try {
         const csrf = await getCsrfToken();
-        const response = await fetch("/api/collection/manual", {
-            method: "POST",
+        const url = isEditing ? `/api/collection/${editingId}` : "/api/collection/manual";
+        const response = await fetch(url, {
+            method: isEditing ? "PUT" : "POST",
             headers: {
                 "Content-Type": "application/json",
                 [csrf.headerName]: csrf.token
@@ -46,14 +83,15 @@ registrationForm.addEventListener("submit", async (event) => {
             throw new Error("Unable to save publication");
         }
 
-        registrationForm.reset();
-        registrationStatus.textContent = "Added to your collection.";
+        resetRegistrationForm();
+        registrationStatus.textContent = isEditing ? "Changes saved." : "Added to your collection.";
         await loadCollection();
     } catch (error) {
         console.error(error);
         registrationStatus.textContent = "Unable to save. Please try again.";
     } finally {
         button.disabled = false;
+        cancelEdit.disabled = false;
     }
 });
 
@@ -188,7 +226,12 @@ function displayCollection(collection) {
             }
         });
 
-        info.append(addedAt, removeButton);
+        const editButton = document.createElement("button");
+        editButton.className = "edit-button";
+        editButton.textContent = "Edit";
+        editButton.addEventListener("click", () => editPublication(item));
+
+        info.append(addedAt, editButton, removeButton);
 
         card.append(cover, info);
 
@@ -231,6 +274,10 @@ async function removeFromCollection(id, button) {
             throw new Error("Unable to remove book");
         }
 
+        if (editingId === id) {
+            resetRegistrationForm();
+            registrationStatus.textContent = "";
+        }
         await loadCollection();
 
     } catch (error) {

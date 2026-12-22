@@ -89,6 +89,18 @@ public class Publication {
     }
 
 
+    public void updateDetails(String title, String authors, PublicationType type,
+                              String isbnEan, String edition, String seriesName,
+                              String seriesNumber) {
+        this.title = title;
+        this.authors = authors;
+        this.type = type;
+        this.isbnEan = isbnEan;
+        this.edition = edition;
+        this.seriesName = seriesName;
+        this.seriesNumber = seriesNumber;
+    }
+
     public Long getId() {
         return id;
     }
