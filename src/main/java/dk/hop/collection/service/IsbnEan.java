@@ -1,6 +1,8 @@
 package dk.hop.collection.service;
 
+import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 public final class IsbnEan {
 
@@ -21,6 +23,33 @@ public final class IsbnEan {
             throw new IllegalArgumentException("Invalid ISBN");
         }
         return "isbn:" + isbn;
+    }
+
+    // Metadata can contain invalid identifiers; ignore them rather than invent a match.
+    public static String validBookIsbn(String value) {
+        try {
+            String isbn = normalize(value);
+            if (isbn != null && (isbn.length() == 10
+                    || (isbn.length() == 13 && (isbn.startsWith("978") || isbn.startsWith("979"))))) {
+                return isbn;
+            }
+        } catch (IllegalArgumentException ignored) {
+            // External catalog metadata is optional.
+        }
+        return null;
+    }
+
+    public static boolean matchesBookIsbn(String requested, List<String> candidates) {
+        String isbn = validBookIsbn(requested);
+        if (isbn == null) {
+            return false;
+        }
+        String comparison = comparisonCode(isbn);
+        return candidates.stream()
+                .map(IsbnEan::validBookIsbn)
+                .filter(Objects::nonNull)
+                .map(IsbnEan::comparisonCode)
+                .anyMatch(comparison::equals);
     }
 
     // ISBN-10 and its equivalent ISBN-13 should match in searches.
