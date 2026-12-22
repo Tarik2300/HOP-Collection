@@ -32,6 +32,11 @@ async function searchBooks(query) {
             `/api/books/search?q=${encodeURIComponent(query)}`
         );
 
+        if (response.status === 400) {
+            statusMessage.textContent = "Invalid ISBN. Check the number or search by title.";
+            return;
+        }
+
         if (!response.ok) {
             throw new Error("Request failed");
         }
@@ -79,7 +84,7 @@ function displayBooks(books, savedIds) {
 
     if (books.length === 0) {
 
-        statusMessage.textContent = "No books found.";
+        statusMessage.textContent = "No books found. Try another search or register manually in My Collection.";
         return;
     }
 
