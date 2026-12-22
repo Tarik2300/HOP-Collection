@@ -38,7 +38,15 @@ Open Library Search API er valgt til proof of concept: [dokumentation](https://o
 
 Søg i samme felt på titel, forfatter eller ISBN. Ved en ISBN-10 eller ISBN-13-lignende værdi fjerner IsbnEan mellemrum og bindestreger, validerer kontrolcifferet og sender `isbn:<kode>` i Open Library-søgningen. Øvrige værdier, fx `1984` eller `Watchmen`, forbliver almindelige tekstsøgninger. Ugyldig ISBN giver HTTP 400 og en besked i brugerfladen. ISBN-13 skal begynde med 978 eller 979; EAN-opslag er ikke en del af PB-14.
 
-Prøv `Dune`, `0-441-17271-7`, `9780441172719` og en ukendt titel. Resultaterne er fortsat på værkniveau, så den viste forside kan stamme fra en anden udgave. Udgaveoplysninger og dubletkontrol følger PB-15 og PB-16. Manuel registrering er altid mulig via My Collection.
+Prøv `Dune`, `0-441-17271-7`, `9780441172719` og en ukendt titel. Resultaterne er på værkniveau med eventuelle udgaveoplysninger fra PB-15. Dubletkontrol følger PB-16. Manuel registrering er altid mulig via My Collection.
+
+## Udgavemetadata (PB-15)
+
+Open Library Search API returnerer værker. Via `editions` og specifikke underfelter hentes også en foreslået udgave i samme API-kald. BookDto har stadig værkets ID, titel, forfatter, første udgivelsesår og forside. Det valgfrie EditionDto indeholder udgave-ID, titel, gyldige ISBN, forlag, udgivelsesdato og forside. Oplysningerne kommer fra samme udgave, ikke fra sammenblandede værkfelter.
+
+Ved ISBN-søgning vises udgaven kun, hvis det returnerede udgave-ISBN matcher den søgte kode (ISBN-10/13-ækvivalens). Ved titelsøgning er det en foreslået udgave, ikke et sikkert match. Manglende/ugyldige ISBN og øvrige metadata udelades. Open Library returnerer normalt én relevant udgave pr. værk; det er ikke en komplet udgaveliste. Se [Search API](https://openlibrary.org/dev/docs/api/search). Ingen ny API-nøgle, ingen nye afhængigheder, eksisterende timeout og HTTP 502-håndtering bevares.
+
+Den eksisterende registreringsknap registrerer fortsat værket, ikke den foreslåede udgave. PB-16 kontrollerer den bekræftede udgave mod egen samling, og PB-17 forudfylder den manuelle formular. Der ændres ikke på databasemodellen i PB-15.
 
 ## Samarbejde
 
