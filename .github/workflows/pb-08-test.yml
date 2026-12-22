@@ -20,3 +20,43 @@ jobs:
           java-version: '21'
       - name: Run Maven tests
         run: mvn --batch-mode test
+
+      - name: Verify the running application
+        run: |
+          mvn --batch-mode -DskipTests package
+          java -jar target/hop-collection-0.0.1-SNAPSHOT.jar --spring.datasource.url=jdbc:h2:mem:smoke > app.log 2>&1 &
+          APP_PID=$!
+          trap 'kill "$APP_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/collection.html -o collection.html; then break; fi
+            sleep 1
+          done
+          grep -q 'id="registration-form"' collection.html
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error, http.cookiejar
+          url = 'http://127.0.0.1:8080/api/collection'
+          opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+          def get(path):
+              return json.load(opener.open(url + path))
+          def post(data, expected):
+              csrf = get('/csrf')
+              request = urllib.request.Request(url + '/manual',
+                  data=json.dumps(data).encode(), method='POST',
+                  headers={'Content-Type': 'application/json', csrf['headerName']: csrf['token']})
+              try:
+                  with opener.open(request) as response:
+                      assert response.status == expected, response.status
+                      return json.load(response)
+              except urllib.error.HTTPError as error:
+                  assert error.code == expected, error.code
+          assert get('') == [], 'Collection should be empty initially'
+          book = post({'title': 'Smoke test book', 'type': 'BOOK'}, 201)
+          assert book['isbnEan'] is None
+          comic = post({'title': 'Smoke test comic', 'type': 'COMIC', 'isbnEan': '978-0-306-40615-7', 'seriesName': 'Test series', 'seriesNumber': '1'}, 201)
+          assert comic['isbnEan'] == '9780306406157'
+          assert comic['type'] == 'COMIC'
+          post({'title': '', 'type': 'BOOK'}, 400)
+          post({'title': 'Bad code', 'type': 'BOOK', 'isbnEan': '123'}, 400)
+          assert {item['title'] for item in get('')} == {'Smoke test book', 'Smoke test comic'}
+          print('HTTP smoke checks passed: collection page, empty collection, book without barcode, comic with ISBN, validation, and collection retrieval')
+          PY
