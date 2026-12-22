@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
@@ -21,7 +21,9 @@
             <div class="nav-links">
                 <a href="/">Home</a>
                 <a href="/collection.html">My Collection</a>
-                <a href="/register">Create account</a>
+                <form th:action="@{/logout}" method="post">
+                    <button type="submit" class="nav-logout">Log out</button>
+                </form>
             </div>
         </nav>
     </header>

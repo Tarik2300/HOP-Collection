@@ -1,6 +1,6 @@
 package dk.hop.collection.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.security.web.csrf.CsrfToken;
 import dk.hop.collection.repository.AppUserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,7 +28,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RegistrationControllerTest {
 
     @Autowired private MockMvc mvc;
-    @Autowired private ObjectMapper mapper;
     @Autowired private AppUserRepository userRepository;
     @Autowired private PasswordEncoder encoder;
 
@@ -38,12 +37,12 @@ class RegistrationControllerTest {
 
     @BeforeEach
     void getCsrfToken() throws Exception {
-        var result = mvc.perform(get("/api/collection/csrf"))
+        var result = mvc.perform(get("/register"))
                 .andExpect(status().isOk()).andReturn();
         session = (MockHttpSession) result.getRequest().getSession(false);
-        var csrf = mapper.readTree(result.getResponse().getContentAsString());
-        csrfHeader = csrf.get("headerName").asText();
-        csrfToken = csrf.get("token").asText();
+        var csrf = (CsrfToken) result.getRequest().getAttribute(CsrfToken.class.getName());
+        csrfHeader = csrf.getHeaderName();
+        csrfToken = csrf.getToken();
     }
 
     private MockHttpServletRequestBuilder register(String username, String password) {
@@ -63,7 +62,7 @@ class RegistrationControllerTest {
         String password = "test-password-123";
         mvc.perform(register("  NewUser  ", password))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/register?created"));
+                .andExpect(redirectedUrl("/login?created"));
 
         var user = userRepository.findByUsername("newuser").orElseThrow();
         assertNotEquals(password, user.getPasswordHash());

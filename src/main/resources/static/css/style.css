@@ -353,3 +353,15 @@ button:disabled {
     flex-wrap: wrap;
     gap: 16px;
 }
+
+
+.nav-links {
+    align-items: center;
+}
+
+.nav-logout {
+    background: transparent;
+    padding: 8px 12px;
+    border: 1px solid #fff;
+    font-size: 14px;
+}

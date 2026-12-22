@@ -29,7 +29,7 @@ public class RegistrationController {
                            Model model, HttpServletResponse response) {
         try {
             registrationService.register(username, password);
-            return "redirect:/register?created";
+            return "redirect:/login?created";
         } catch (IllegalArgumentException exception) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             model.addAttribute("error", exception.getMessage());

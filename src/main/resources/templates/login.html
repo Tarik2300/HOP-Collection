@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log in | HOP Collection</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header>
+    <nav>
+        <h2>HOP Collection</h2>
+        <div class="nav-links">
+            <a href="/register">Create account</a>
+        </div>
+    </nav>
+</header>
+<main>
+    <section class="account-panel">
+        <h1>Log in</h1>
+        <p th:if="${param.created != null}" class="account-success" role="status">Account created. You can now log in.</p>
+        <p th:if="${param.logout != null}" class="account-success" role="status">You have been logged out.</p>
+        <p th:if="${param.error != null}" class="account-error" role="alert">Invalid username or password.</p>
+        <form th:action="@{/login}" method="post" class="account-form">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" autocomplete="username" required>
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <button type="submit">Log in</button>
+        </form>
+        <p>New to HOP? <a href="/register">Create an account</a></p>
+    </section>
+</main>
+</body>
+</html>
