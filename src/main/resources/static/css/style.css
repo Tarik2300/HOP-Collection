@@ -365,3 +365,62 @@ button:disabled {
     border: 1px solid #fff;
     font-size: 14px;
 }
+
+/* Confirmed edition duplicate check */
+.edition-check {
+    margin: 0 0 12px;
+}
+.edition-check summary {
+    cursor: pointer;
+    color: #1d4ed8;
+    font-weight: bold;
+    font-size: 13px;
+    padding: 8px 0;
+}
+.edition-check fieldset {
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    display: grid;
+    gap: 8px;
+}
+.edition-check label {
+    font-size: 13px;
+}
+.edition-check input,
+.edition-check select {
+    display: block;
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font: inherit;
+}
+.edition-check button {
+    font-size: 13px;
+    padding: 10px 8px;
+}
+.edition-check-result {
+    margin-top: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 8px;
+    background: #f1f5f9;
+    font-size: 13px;
+}
+.edition-check-result[data-state="code"],
+.edition-check-result[data-state="error"] {
+    background: #fff1f2;
+    border-color: #e11d48;
+}
+.edition-check-result[data-state="possible"] {
+    background: #fff7db;
+    border-color: #d6b95a;
+}
+.edition-check-result[data-state="clear"] {
+    background: #e9f8ee;
+    border-color: #3a9460;
+}
+.edition-check-result ul {
+    padding-left: 18px;
+}
