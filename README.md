@@ -24,6 +24,16 @@ Applikationen bruger filbaseret H2 lokalt. Brugeroprettelse og sessionsbaseret l
 
 Kør `./mvnw test` (Windows: `.\mvnw.cmd test`). JUnit-testerne dækker normalisering af ISBN/EAN, service og REST-endpoints med en særskilt H2-testdatabase i hukommelsen. CRUD, søgning, validering, dubletkontrol og CSRF ved skrivekald testes uden eksternt API. Registrering, login og logout testes også. Adskillelse mellem brugere testes med to separate logins, inklusive direkte forsøg på at ændre og slette andres poster.
 
+## Open Library API (PB-06)
+
+Open Library Search API er valgt til proof of concept: [dokumentation](https://openlibrary.org/dev/docs/api/search). Det offentlige opslag kræver ingen API-nøgle. Google Books ([dokumentation](https://developers.google.com/books/docs/v1/using)) er et alternativ, men kræver identifikation med API-nøgle til offentlige data. Ét API er tilstrækkeligt nu.
+
+- Log ind, åbn Home, og søg fx på `Dune` eller en tegneserietitel. Browseren kalder `GET /api/books/search?q=Dune`. BookController kalder OpenLibraryService, som henter JSON fra `https://openlibrary.org/search.json` med Spring RestClient.
+- Tjenesten returnerer højst 20 resultater med værk-ID, titel, forfattere, første udgivelsesår og forside, når de findes. Manglende metadata har en enkel fallback i brugerfladen. Tom søgning giver ingen resultater.
+- HTTP-fejl, ugyldigt svar og timeout giver HTTP 502; brugeren ser en fejlbesked og kan prøve igen eller registrere manuelt. Forbindelses- og læsetimeout er henholdsvis 3 og 5 sekunder.
+- Kataloget kan mangle tegneserier, udgaver og metadata. Et værk-ID og en titel er ikke bevis for samme udgave. ISBN-opslag, udgavevalg og API-dubletkontrol videreudvikles i Sprint 3. Manuel registrering fungerer også uden kode og uden API.
+- API-tests bruger simulerede HTTP-svar, så de ikke er afhængige af netværket. Et live-opslag afprøves separat med en almindelig titel, en tegneserie og en ukendt titel. Undgå masseopslag.
+
 ## Samarbejde
 
 - Knyt arbejdet til det relevante PB-kort. Brug GitHub Issues til kodeopgaver og fejl, der skal følges i repoet, og henvis til PB-ID.
