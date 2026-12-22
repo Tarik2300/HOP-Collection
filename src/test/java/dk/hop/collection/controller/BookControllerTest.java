@@ -21,6 +21,16 @@ class BookControllerTest {
     }
 
     @Test
+    void invalidIsbnReturnsBadRequest() {
+        when(service.searchBooks("9780441172710"))
+                .thenThrow(new IllegalArgumentException("Invalid ISBN"));
+
+        assertThatThrownBy(() -> controller.searchBooks("9780441172710"))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+    }
+
+    @Test
     void apiFailureReturnsBadGateway() {
         when(service.searchBooks("Dune")).thenThrow(new RestClientException("Unavailable"));
 
