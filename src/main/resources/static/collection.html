@@ -37,6 +37,39 @@
 
         </section>
 
+        <section class="registration-section">
+            <h2>Register manually</h2>
+
+            <form id="registration-form">
+                <label for="title">Title (required)</label>
+                <input id="title" name="title" required maxlength="1000">
+
+                <label for="type">Type (required)</label>
+                <select id="type" name="type" required>
+                    <option value="BOOK">Book</option>
+                    <option value="COMIC">Comic</option>
+                </select>
+
+                <label for="authors">Author</label>
+                <input id="authors" name="authors" maxlength="2000">
+
+                <label for="isbnEan">ISBN/EAN (optional)</label>
+                <input id="isbnEan" name="isbnEan" maxlength="32">
+
+                <label for="edition">Edition</label>
+                <input id="edition" name="edition" maxlength="255">
+
+                <label for="seriesName">Series name</label>
+                <input id="seriesName" name="seriesName" maxlength="255">
+
+                <label for="seriesNumber">Series number</label>
+                <input id="seriesNumber" name="seriesNumber" maxlength="255">
+
+                <button type="submit">Add to collection</button>
+                <p id="registration-status" role="status"></p>
+            </form>
+        </section>
+
         <p id="status-message" role="status"></p>
 
         <section id="collection-results"

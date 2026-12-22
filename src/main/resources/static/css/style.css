@@ -207,3 +207,42 @@ button:disabled {
 .discover-link:hover {
     text-decoration: underline;
 }
+
+/* Manual registration form */
+
+.registration-section {
+    max-width: 520px;
+    background-color: white;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    margin-bottom: 30px;
+}
+
+.registration-section h2 {
+    margin-top: 0;
+}
+
+#registration-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#registration-form input,
+#registration-form select {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 8px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font: inherit;
+}
+
+#registration-status {
+    margin: 0;
+}
+
+.book-info {
+    overflow-wrap: anywhere;
+}

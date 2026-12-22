@@ -3,6 +3,7 @@ package dk.hop.collection.service;
 
 import dk.hop.collection.dto.BookDto;
 import dk.hop.collection.dto.CollectionItemDto;
+import dk.hop.collection.dto.ManualPublicationDto;
 import dk.hop.collection.model.CollectionItem;
 import dk.hop.collection.model.Publication;
 import dk.hop.collection.model.PublicationType;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class CollectionService {
@@ -72,6 +74,59 @@ public class CollectionService {
         return toDto(savedItem);
     }
 
+
+    @Transactional
+    public CollectionItemDto addManualPublication(ManualPublicationDto request) {
+        if (request == null || request.title() == null
+                || request.title().isBlank() || request.type() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Title and type are required");
+        }
+
+        String title = optionalText(request.title(), 1000);
+        String authors = optionalText(request.authors(), 2000);
+        String edition = optionalText(request.edition(), 255);
+        String seriesName = optionalText(request.seriesName(), 255);
+        String seriesNumber = optionalText(request.seriesNumber(), 255);
+
+        String isbnEan;
+        try {
+            isbnEan = IsbnEan.normalize(request.isbnEan());
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Invalid ISBN/EAN");
+        }
+
+        // A manual item has no external API ID, so use a locally generated ID.
+        Publication publication = new Publication(
+                UUID.randomUUID().toString(),
+                "MANUAL",
+                title,
+                authors,
+                null,
+                null,
+                request.type(),
+                isbnEan,
+                edition,
+                seriesName,
+                seriesNumber
+        );
+
+        Publication saved = publicationRepository.save(publication);
+        return toDto(collectionItemRepository.save(new CollectionItem(saved)));
+    }
+
+    private String optionalText(String value, int maxLength) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String trimmed = value.strip();
+        if (trimmed.length() > maxLength) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Field is too long");
+        }
+        return trimmed;
+    }
 
     @Transactional
     public void removeBook(Long id) {
@@ -161,6 +216,10 @@ public class CollectionService {
                 publication.getPublishYear(),
                 publication.getCoverUrl(),
                 publication.getType().name(),
+                publication.getIsbnEan(),
+                publication.getEdition(),
+                publication.getSeriesName(),
+                publication.getSeriesNumber(),
                 item.getAddedAt()
         );
     }

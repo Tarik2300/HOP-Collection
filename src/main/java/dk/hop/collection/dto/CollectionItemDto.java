@@ -13,6 +13,10 @@ public record CollectionItemDto(
         Integer publishYear,
         String coverUrl,
         String type,
+        String isbnEan,
+        String edition,
+        String seriesName,
+        String seriesNumber,
         LocalDateTime addedAt
 
 ) {

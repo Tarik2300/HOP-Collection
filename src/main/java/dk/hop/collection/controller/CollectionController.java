@@ -3,6 +3,7 @@ package dk.hop.collection.controller;
 
 import dk.hop.collection.dto.BookDto;
 import dk.hop.collection.dto.CollectionItemDto;
+import dk.hop.collection.dto.ManualPublicationDto;
 import dk.hop.collection.service.CollectionService;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -51,6 +52,13 @@ public class CollectionController {
         }
     }
 
+
+    @PostMapping("/manual")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CollectionItemDto addManualPublication(
+            @RequestBody ManualPublicationDto request) {
+        return collectionService.addManualPublication(request);
+    }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

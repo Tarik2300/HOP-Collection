@@ -6,7 +6,56 @@ const statusMessage =
     document.getElementById("status-message");
 
 
+const registrationForm = document.getElementById("registration-form");
+const registrationStatus = document.getElementById("registration-status");
+
 document.addEventListener("DOMContentLoaded", loadCollection);
+
+registrationForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const button = registrationForm.querySelector("button");
+    const publication = Object.fromEntries(new FormData(registrationForm));
+
+    if (!publication.title.trim()) {
+        registrationStatus.textContent = "Please enter a title.";
+        return;
+    }
+
+    button.disabled = true;
+    registrationStatus.textContent = "Saving...";
+
+    try {
+        const csrf = await getCsrfToken();
+        const response = await fetch("/api/collection/manual", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                [csrf.headerName]: csrf.token
+            },
+            body: JSON.stringify(publication)
+        });
+
+        if (response.status === 400) {
+            registrationStatus.textContent =
+                "Check your title, type and ISBN/EAN. A code is optional, but must be valid if entered.";
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error("Unable to save publication");
+        }
+
+        registrationForm.reset();
+        registrationStatus.textContent = "Added to your collection.";
+        await loadCollection();
+    } catch (error) {
+        console.error(error);
+        registrationStatus.textContent = "Unable to save. Please try again.";
+    } finally {
+        button.disabled = false;
+    }
+});
 
 
 async function loadCollection() {
@@ -119,13 +168,27 @@ function displayCollection(collection) {
         });
 
 
-        info.append(
-            title,
-            author,
-            year,
-            addedAt,
-            removeButton
-        );
+        const type = document.createElement("p");
+        type.textContent = item.type === "COMIC" ? "Comic" : "Book";
+
+        info.append(title, type, author, year);
+
+        const details = [
+            ["ISBN/EAN", item.isbnEan],
+            ["Edition", item.edition],
+            ["Series", item.seriesName],
+            ["Series number", item.seriesNumber]
+        ];
+
+        details.forEach(([label, value]) => {
+            if (value) {
+                const detail = document.createElement("p");
+                detail.textContent = label + ": " + value;
+                info.appendChild(detail);
+            }
+        });
+
+        info.append(addedAt, removeButton);
 
         card.append(cover, info);
 

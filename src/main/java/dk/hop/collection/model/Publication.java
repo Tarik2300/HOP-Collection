@@ -28,6 +28,13 @@ public class Publication {
     @Column(length = 2000)
     private String authors;
 
+    @Column(length = 13)
+    private String isbnEan;
+
+    private String edition;
+    private String seriesName;
+    private String seriesNumber;
+
     private Integer publishYear;
 
     @Column(length = 1000)
@@ -51,6 +58,23 @@ public class Publication {
             String coverUrl,
             PublicationType type) {
 
+        this(externalId, source, title, authors, publishYear, coverUrl, type,
+                null, null, null, null);
+    }
+
+    public Publication(
+            String externalId,
+            String source,
+            String title,
+            String authors,
+            Integer publishYear,
+            String coverUrl,
+            PublicationType type,
+            String isbnEan,
+            String edition,
+            String seriesName,
+            String seriesNumber) {
+
         this.externalId = externalId;
         this.source = source;
         this.title = title;
@@ -58,6 +82,10 @@ public class Publication {
         this.publishYear = publishYear;
         this.coverUrl = coverUrl;
         this.type = type;
+        this.isbnEan = isbnEan;
+        this.edition = edition;
+        this.seriesName = seriesName;
+        this.seriesNumber = seriesNumber;
     }
 
 
@@ -79,6 +107,22 @@ public class Publication {
 
     public String getAuthors() {
         return authors;
+    }
+
+    public String getIsbnEan() {
+        return isbnEan;
+    }
+
+    public String getEdition() {
+        return edition;
+    }
+
+    public String getSeriesName() {
+        return seriesName;
+    }
+
+    public String getSeriesNumber() {
+        return seriesNumber;
     }
 
     public Integer getPublishYear() {
