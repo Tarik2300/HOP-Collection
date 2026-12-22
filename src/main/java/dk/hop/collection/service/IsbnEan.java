@@ -7,6 +7,22 @@ public final class IsbnEan {
     private IsbnEan() {
     }
 
+    // A single search field accepts ordinary titles and ISBN-10/ISBN-13.
+    // Short numeric titles (e.g. 1984) are still ordinary text searches.
+    public static String openLibraryQuery(String query) {
+        String text = query.strip();
+        String code = text.replaceAll("[\\s-]", "").toUpperCase(Locale.ROOT);
+        if (!code.matches("[0-9]{9}[0-9X]|[0-9]{13}")) {
+            return text;
+        }
+
+        String isbn = normalize(code);
+        if (isbn.length() == 13 && !isbn.startsWith("978") && !isbn.startsWith("979")) {
+            throw new IllegalArgumentException("Invalid ISBN");
+        }
+        return "isbn:" + isbn;
+    }
+
     // ISBN-10 and its equivalent ISBN-13 should match in searches.
     public static String comparisonCode(String value) {
         String code = normalize(value);
