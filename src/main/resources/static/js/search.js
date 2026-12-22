@@ -100,12 +100,14 @@ function displayBooks(books, savedIds) {
         const cover = document.createElement("div");
         cover.className = "book-cover";
 
-        if (book.coverUrl) {
+        const coverUrl = book.edition?.coverUrl || book.coverUrl;
+
+        if (coverUrl) {
 
             const image = document.createElement("img");
 
-            image.src = book.coverUrl;
-            image.alt = book.title;
+            image.src = coverUrl;
+            image.alt = book.edition?.coverUrl ? "Edition cover" : "Work cover";
             image.loading = "lazy";
 
             image.addEventListener("error", () => {
@@ -135,10 +137,24 @@ function displayBooks(books, savedIds) {
         const year = document.createElement("p");
 
         year.textContent =
-            book.publishYear ?? "Unknown year";
+            book.publishYear ? `First published: ${book.publishYear}` : "Unknown year";
 
 
-        // Create the collection button
+        const edition = document.createElement("p");
+        const details = book.edition;
+        if (details) {
+            edition.textContent = [
+                "Suggested edition",
+                details.title,
+                details.publishers?.join(", "),
+                details.publishDate,
+                details.isbns?.length ? `ISBN: ${details.isbns.join(", ")}` : "No ISBN available"
+            ].filter(Boolean).join(" · ");
+        } else {
+            edition.textContent = "No edition metadata available";
+        }
+
+        // The existing collection button still refers to the work, not a confirmed edition.
 
         const addButton = document.createElement("button");
 
@@ -146,12 +162,12 @@ function displayBooks(books, savedIds) {
 
         if (savedIds.has(book.externalId)) {
 
-            addButton.textContent = "In collection";
+            addButton.textContent = "Work in collection";
             addButton.disabled = true;
 
         } else {
 
-            addButton.textContent = "Add to collection";
+            addButton.textContent = "Add work to collection";
         }
 
 
@@ -165,7 +181,7 @@ function displayBooks(books, savedIds) {
         });
 
 
-        info.append(title, author, year, addButton);
+        info.append(title, author, year, edition, addButton);
 
         card.append(cover, info);
 
@@ -226,7 +242,7 @@ async function addToCollection(book, button, savedIds) {
 
         savedIds.add(book.externalId);
 
-        button.textContent = "In collection";
+        button.textContent = "Work in collection";
 
         statusMessage.textContent =
             `${book.title} was added to your collection.`;
@@ -236,7 +252,7 @@ async function addToCollection(book, button, savedIds) {
         console.error(error);
 
         button.disabled = false;
-        button.textContent = "Add to collection";
+        button.textContent = "Add work to collection";
 
         statusMessage.textContent = error.message;
     }
