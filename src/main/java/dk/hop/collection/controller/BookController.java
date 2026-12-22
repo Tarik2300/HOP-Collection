@@ -30,6 +30,10 @@ public class BookController {
         try {
             return bookService.searchBooks(query.trim());
 
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Invalid ISBN"
+            );
         } catch (RestClientException exception) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
