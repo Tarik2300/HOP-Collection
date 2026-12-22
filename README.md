@@ -34,6 +34,12 @@ Open Library Search API er valgt til proof of concept: [dokumentation](https://o
 - Kataloget kan mangle tegneserier, udgaver og metadata. Et værk-ID og en titel er ikke bevis for samme udgave. ISBN-opslag, udgavevalg og API-dubletkontrol videreudvikles i Sprint 3. Manuel registrering fungerer også uden kode og uden API.
 - API-tests bruger simulerede HTTP-svar, så de ikke er afhængige af netværket. Et live-opslag afprøves separat med en almindelig titel, en tegneserie og en ukendt titel. Undgå masseopslag.
 
+## API-søgning (PB-14)
+
+Søg i samme felt på titel, forfatter eller ISBN. Ved en ISBN-10 eller ISBN-13-lignende værdi fjerner IsbnEan mellemrum og bindestreger, validerer kontrolcifferet og sender `isbn:<kode>` i Open Library-søgningen. Øvrige værdier, fx `1984` eller `Watchmen`, forbliver almindelige tekstsøgninger. Ugyldig ISBN giver HTTP 400 og en besked i brugerfladen. ISBN-13 skal begynde med 978 eller 979; EAN-opslag er ikke en del af PB-14.
+
+Prøv `Dune`, `0-441-17271-7`, `9780441172719` og en ukendt titel. Resultaterne er fortsat på værkniveau, så den viste forside kan stamme fra en anden udgave. Udgaveoplysninger og dubletkontrol følger PB-15 og PB-16. Manuel registrering er altid mulig via My Collection.
+
 ## Samarbejde
 
 - Knyt arbejdet til det relevante PB-kort. Brug GitHub Issues til kodeopgaver og fejl, der skal følges i repoet, og henvis til PB-ID.
