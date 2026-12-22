@@ -71,6 +71,22 @@
             </form>
         </section>
 
+        <section class="collection-filter">
+            <h2>Search your collection</h2>
+            <form id="collection-filter-form">
+                <label for="collection-search">Title, series or ISBN/EAN</label>
+                <input id="collection-search" name="q" placeholder="Search your collection">
+                <label for="collection-type-filter">Type</label>
+                <select id="collection-type-filter" name="type">
+                    <option value="">All types</option>
+                    <option value="BOOK">Book</option>
+                    <option value="COMIC">Comic</option>
+                </select>
+                <button type="submit">Search collection</button>
+                <button type="button" id="clear-filters">Clear filters</button>
+            </form>
+        </section>
+
         <p id="status-message" role="status"></p>
 
         <section id="collection-results"

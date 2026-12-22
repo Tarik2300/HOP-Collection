@@ -7,6 +7,21 @@ public final class IsbnEan {
     private IsbnEan() {
     }
 
+    // ISBN-10 and its equivalent ISBN-13 should match in searches.
+    public static String comparisonCode(String value) {
+        String code = normalize(value);
+        if (code == null || code.length() != 10) {
+            return code;
+        }
+
+        String prefix = "978" + code.substring(0, 9);
+        int sum = 0;
+        for (int i = 0; i < prefix.length(); i++) {
+            sum += (prefix.charAt(i) - '0') * (i % 2 == 0 ? 1 : 3);
+        }
+        return prefix + ((10 - sum % 10) % 10);
+    }
+
     // ISBN/EAN is optional. Remove separators before checking the check digit.
     public static String normalize(String value) {
         if (value == null || value.isBlank()) {

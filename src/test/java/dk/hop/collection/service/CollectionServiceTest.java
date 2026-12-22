@@ -166,4 +166,54 @@ class CollectionServiceTest {
                 () -> collectionService.updatePublication(-1L, request));
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
     }
+
+    @Test
+    void searchesTitleAndSeriesIgnoringCase() {
+        var book = collectionService.addManualPublication(
+                new ManualPublicationDto("The Dark Forest", PublicationType.BOOK,
+                        null, null, null, "Remembrance of Earth's Past", null));
+        collectionService.addManualPublication(
+                new ManualPublicationDto("Another title", PublicationType.COMIC,
+                        null, null, null, null, null));
+
+        assertEquals(List.of(book.id()), collectionService.getCollection("  dArK  ", null)
+                .stream().map(item -> item.id()).toList());
+        assertEquals(List.of(book.id()), collectionService.getCollection("earth's", null)
+                .stream().map(item -> item.id()).toList());
+        assertTrue(collectionService.getCollection("unmatched", null).isEmpty());
+    }
+
+    @Test
+    void searchesNormalizedAndEquivalentIsbn() {
+        var book = collectionService.addManualPublication(
+                new ManualPublicationDto("Book", PublicationType.BOOK,
+                        null, "0-306-40615-2", null, null, null));
+        collectionService.addManualPublication(
+                new ManualPublicationDto("Comic without code", PublicationType.COMIC,
+                        null, null, null, null, null));
+
+        assertEquals(List.of(book.id()), collectionService.getCollection("978-0-306-40615-7", null)
+                .stream().map(item -> item.id()).toList());
+        assertEquals(List.of(book.id()), collectionService.getCollection("0306406152", null)
+                .stream().map(item -> item.id()).toList());
+        assertTrue(collectionService.getCollection("9780306406158", null).isEmpty());
+    }
+
+    @Test
+    void combinesSearchAndTypeFilter() {
+        var book = collectionService.addManualPublication(
+                new ManualPublicationDto("Shared title", PublicationType.BOOK,
+                        null, null, null, null, null));
+        var comic = collectionService.addManualPublication(
+                new ManualPublicationDto("Shared title", PublicationType.COMIC,
+                        null, null, null, null, null));
+
+        assertEquals(2, collectionService.getCollection("shared", null).size());
+        assertEquals(List.of(book.id()), collectionService.getCollection(null, PublicationType.BOOK)
+                .stream().map(item -> item.id()).toList());
+        assertEquals(List.of(comic.id()), collectionService.getCollection("shared", PublicationType.COMIC)
+                .stream().map(item -> item.id()).toList());
+        assertEquals(2, collectionService.getCollection(" ", null).size());
+        assertTrue(collectionService.getCollection("missing", PublicationType.BOOK).isEmpty());
+    }
 }

@@ -258,3 +258,33 @@ button:disabled {
 #cancel-edit {
     background-color: #64748b;
 }
+
+
+.collection-filter {
+    margin-bottom: 24px;
+}
+
+#collection-filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+#collection-filter-form input,
+#collection-filter-form select {
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font: inherit;
+    min-width: 0;
+}
+
+#collection-filter-form input {
+    flex: 1;
+    min-width: 180px;
+}
+
+#clear-filters {
+    background-color: #64748b;
+}

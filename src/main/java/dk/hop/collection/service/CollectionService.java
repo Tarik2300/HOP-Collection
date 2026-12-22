@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -36,12 +37,41 @@ public class CollectionService {
 
     @Transactional(readOnly = true)
     public List<CollectionItemDto> getCollection() {
+        return getCollection(null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CollectionItemDto> getCollection(String query, PublicationType type) {
+        String search = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
+        String code = searchCode(search);
 
         return collectionItemRepository
                 .findAllByOrderByAddedAtDesc()
                 .stream()
+                .filter(item -> type == null || item.getPublication().getType() == type)
+                .filter(item -> matchesSearch(item.getPublication(), search, code))
                 .map(this::toDto)
                 .toList();
+    }
+
+    private boolean matchesSearch(Publication publication, String search, String code) {
+        return search.isEmpty()
+                || contains(publication.getTitle(), search)
+                || contains(publication.getSeriesName(), search)
+                || (code != null && code.equals(searchCode(publication.getIsbnEan())));
+    }
+
+    private boolean contains(String value, String search) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(search);
+    }
+
+    private String searchCode(String value) {
+        try {
+            return IsbnEan.comparisonCode(value);
+        } catch (IllegalArgumentException exception) {
+            // Search text need not be a valid ISBN/EAN.
+            return null;
+        }
     }
 
 

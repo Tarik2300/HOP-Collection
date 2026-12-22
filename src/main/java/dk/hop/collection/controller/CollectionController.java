@@ -5,6 +5,7 @@ import dk.hop.collection.dto.BookDto;
 import dk.hop.collection.dto.CollectionItemDto;
 import dk.hop.collection.dto.ManualPublicationDto;
 import dk.hop.collection.service.CollectionService;
+import dk.hop.collection.model.PublicationType;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -29,9 +30,11 @@ public class CollectionController {
 
 
     @GetMapping
-    public List<CollectionItemDto> getCollection() {
+    public List<CollectionItemDto> getCollection(
+            @RequestParam(name = "q", required = false) String query,
+            @RequestParam(name = "type", required = false) PublicationType type) {
 
-        return collectionService.getCollection();
+        return collectionService.getCollection(query, type);
     }
 
 

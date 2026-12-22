@@ -12,6 +12,20 @@ const registrationHeading = document.getElementById("registration-heading");
 const cancelEdit = document.getElementById("cancel-edit");
 const submitButton = registrationForm.querySelector('button[type="submit"]');
 let editingId = null;
+let collectionRequest = 0;
+const filterForm = document.getElementById("collection-filter-form");
+const searchInput = document.getElementById("collection-search");
+const typeFilter = document.getElementById("collection-type-filter");
+
+filterForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    loadCollection();
+});
+
+document.getElementById("clear-filters").addEventListener("click", () => {
+    filterForm.reset();
+    loadCollection();
+});
 
 cancelEdit.addEventListener("click", () => {
     resetRegistrationForm();
@@ -98,11 +112,20 @@ registrationForm.addEventListener("submit", async (event) => {
 
 async function loadCollection() {
 
+    const request = ++collectionRequest;
     statusMessage.textContent = "Loading collection...";
 
     try {
 
-        const response = await fetch("/api/collection");
+        const params = new URLSearchParams();
+        if (searchInput.value.trim()) {
+            params.set("q", searchInput.value.trim());
+        }
+        if (typeFilter.value) {
+            params.set("type", typeFilter.value);
+        }
+        const query = params.toString();
+        const response = await fetch(query ? "/api/collection?" + query : "/api/collection");
 
         if (!response.ok) {
             throw new Error("Unable to retrieve collection");
@@ -110,26 +133,29 @@ async function loadCollection() {
 
         const collection = await response.json();
 
-        displayCollection(collection);
+        if (request === collectionRequest) {
+            displayCollection(collection, query !== "");
+        }
 
     } catch (error) {
 
         console.error(error);
 
-        statusMessage.textContent =
-            "Unable to load collection.";
+        if (request === collectionRequest) {
+            statusMessage.textContent = "Unable to load collection.";
+        }
     }
 }
 
 
-function displayCollection(collection) {
+function displayCollection(collection, hasFilters = false) {
 
     collectionResults.replaceChildren();
 
     if (collection.length === 0) {
 
         statusMessage.textContent =
-            "Your collection is empty.";
+            hasFilters ? "No items match your search." : "Your collection is empty.";
 
         return;
     }

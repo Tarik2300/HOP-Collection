@@ -29,4 +29,12 @@ class IsbnEanTest {
         assertThrows(IllegalArgumentException.class,
                 () -> IsbnEan.normalize("96385075"));
     }
+
+    @Test
+    void equivalentIsbnFormatsHaveSameComparisonCode() {
+        assertEquals("9780306406157", IsbnEan.comparisonCode("0-306-40615-2"));
+        assertEquals("9780306406157", IsbnEan.comparisonCode("978-0-306-40615-7"));
+        assertEquals("96385074", IsbnEan.comparisonCode("96385074"));
+        assertNull(IsbnEan.comparisonCode(null));
+    }
 }
