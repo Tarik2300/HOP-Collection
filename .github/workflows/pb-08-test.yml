@@ -60,3 +60,51 @@ jobs:
           assert {item['title'] for item in get('')} == {'Smoke test book', 'Smoke test comic'}
           print('HTTP smoke checks passed: collection page, empty collection, book without barcode, comic with ISBN, validation, and collection retrieval')
           PY
+
+      - name: Test registration and collection in Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pb08-browser" playwright
+          "$RUNNER_TEMP/pb08-browser/node_modules/.bin/playwright" install --with-deps chromium
+          java -jar target/hop-collection-0.0.1-SNAPSHOT.jar --spring.datasource.url=jdbc:h2:mem:browser > browser-app.log 2>&1 &
+          APP_PID=$!
+          trap 'kill "$APP_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/collection.html -o /dev/null; then break; fi
+            sleep 1
+          done
+          cd "$RUNNER_TEMP/pb08-browser"
+          node <<'JS'
+          const { chromium } = require('playwright');
+          const assert = require('node:assert/strict');
+          (async () => {
+            const browser = await chromium.launch({headless:true});
+            try {
+              const page = await browser.newPage();
+              const errors = [];
+              page.on('pageerror', e => errors.push(e.message));
+              await page.goto('http://127.0.0.1:8080/collection.html');
+              await page.getByText('Your collection is empty.', {exact:true}).waitFor();
+              await page.locator('#title').fill('Browser test book');
+              await page.getByRole('button', {name:'Add to collection'}).click();
+              await page.locator('#collection-results').getByText('Browser test book', {exact:true}).waitFor();
+              await page.reload();
+              await page.locator('#collection-results').getByText('Browser test book', {exact:true}).waitFor();
+              await page.locator('#title').fill('Browser test comic');
+              await page.locator('#type').selectOption('COMIC');
+              await page.locator('#isbnEan').fill('978-0-306-40615-7');
+              await page.locator('#seriesName').fill('Test series');
+              await page.getByRole('button', {name:'Add to collection'}).click();
+              const comic = page.locator('.book-card').filter({hasText:'Browser test comic'});
+              await comic.getByText('Comic', {exact:true}).waitFor();
+              await comic.getByText('ISBN/EAN: 9780306406157', {exact:true}).waitFor();
+              await comic.getByText('Series: Test series', {exact:true}).waitFor();
+              await page.locator('#title').fill('Invalid code');
+              await page.locator('#isbnEan').fill('123');
+              await page.getByRole('button', {name:'Add to collection'}).click();
+              await page.locator('#registration-status').getByText(/must be valid/).waitFor();
+              assert.equal(await page.locator('.book-card').count(), 2);
+              assert.deepEqual(errors, []);
+              console.log('Browser smoke checks passed: empty state, manual registration without ISBN, persistence on reload, comic metadata and invalid code handling.');
+            } finally { await browser.close(); }
+          })().catch(error => { console.error(error); process.exitCode = 1; });
+          JS
