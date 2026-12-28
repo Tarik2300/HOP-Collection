@@ -21,6 +21,23 @@ class BookControllerTest {
     }
 
     @Test
+    void rejectsLongOrControlCharacterQueryWithoutCallingApi() {
+        for (String query : new String[]{"a".repeat(201), "Dune\nFrank Herbert"}) {
+            assertThatThrownBy(() -> controller.searchBooks(query))
+                    .isInstanceOfSatisfying(ResponseStatusException.class,
+                            error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+        }
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void acceptsQueryAtLengthLimit() {
+        String query = "a".repeat(200);
+        controller.searchBooks(query);
+        verify(service).searchBooks(query);
+    }
+
+    @Test
     void invalidIsbnReturnsBadRequest() {
         when(service.searchBooks("9780441172710"))
                 .thenThrow(new IllegalArgumentException("Invalid ISBN"));

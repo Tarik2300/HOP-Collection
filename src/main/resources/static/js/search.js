@@ -33,7 +33,7 @@ async function searchBooks(query) {
         );
 
         if (response.status === 400) {
-            statusMessage.textContent = "Invalid ISBN. Check the number or search by title.";
+            statusMessage.textContent = "Invalid search. Use a valid ISBN or a title/author (max. 200 characters).";
             return;
         }
 
@@ -87,6 +87,7 @@ function displayBooks(books) {
 
             const image = document.createElement("img");
 
+            image.referrerPolicy = "no-referrer";
             image.src = coverUrl;
             image.alt = book.edition?.coverUrl ? "Edition cover" : "Work cover";
             image.loading = "lazy";

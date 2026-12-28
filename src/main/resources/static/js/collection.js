@@ -361,6 +361,7 @@ function displayCollection(collection, hasFilters = false) {
 
             const image = document.createElement("img");
 
+            image.referrerPolicy = "no-referrer";
             image.src = item.coverUrl;
             image.alt = item.title;
             image.loading = "lazy";
