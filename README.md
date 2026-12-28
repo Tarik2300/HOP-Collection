@@ -111,6 +111,16 @@ Remove-Item Env:HOP_LIVE_API_TEST
 
 GitHub Actions kører også live-testen ved manuel workflow-kørsel eller en PR med `[live-api]` i titlen. Live-testen må ikke blokere den normale regression ved katalog- eller netværksfejl. Se [testkørsel 28/12](https://github.com/Tarik2300/HOP-Collection/actions/runs/52216726887), [Open Library API-vilkår og grænser](https://openlibrary.org/developers/api) og [Search API](https://openlibrary.org/dev/docs/api/search).
 
+## Sikkerhed og dataflow (PB-21)
+
+- Browseren sender login, registrering og samlingsdata til den lokale Spring Boot-applikation. Spring Security kræver login, beskytter skrivekald med CSRF og bruger sessionscookies. BCrypt gemmer kun password-hash i H2. Serveren afgrænser samlingsdata til den indloggede ejer.
+- En aktiv bogsøgning går fra browseren til BookController og derfra til OpenLibraryService. Kun søgeordet (titel, forfatter eller ISBN) og de faste søgeparametre sendes til Open Library. Ingen brugernavne, adgangskoder, sessionscookies eller samlingsposter sendes med metadata-opslaget. Resultater returneres til browseren; registrering i egen samling sker separat og lokalt efter bekræftelse.
+- Forsider hentes direkte af browseren fra deres billed-URL, uden Referer-header; billedserveren kan stadig se IP-adresse og hvilket billede der hentes. Søg ikke efter personlige oplysninger.
+- Søgeinput er begrænset til 200 tegn, kontroltegn afvises, og ISBN/EAN kontrolleres. API-fejl og timeout giver en generel fejlbesked, så manuel registrering stadig kan bruges. Timeout er 3 sek. for forbindelse og 5 sek. for læsning.
+- Open Library kræver ingen API-nøgle. Lokale .env-filer og H2-data er Git-ignoreret; eventuelle fremtidige nøgler hentes fra miljøvariabler. SQL-logning er slået fra, og applikationen logger ikke adgangskoder eller API-nøgler. H2-konsollen er deaktiveret, og serveren lytter lokalt på 127.0.0.1. Offentlig hosting kræver særskilt gennemgang af bl.a. HTTPS, database og driftskonfiguration.
+
+Eksisterende regressionstests dækker CSRF, adgangskontrol, adskillelse mellem brugere, BCrypt, ISBN/EAN, ugyldigt input og API-fejl/timeout. BookControllerTest dækker også længdegrænse og kontroltegn uden netværkskald.
+
 ## Samarbejde
 
 - Knyt arbejdet til det relevante PB-kort. Brug GitHub Issues til kodeopgaver og fejl, der skal følges i repoet, og henvis til PB-ID.

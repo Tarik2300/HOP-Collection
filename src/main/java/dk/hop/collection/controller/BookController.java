@@ -23,6 +23,11 @@ public class BookController {
     public List<BookDto> searchBooks(
             @RequestParam("q") String query) {
 
+        // Validate before contacting the external API.
+        if (query.length() > 200 || query.codePoints().anyMatch(Character::isISOControl)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid search input");
+        }
+
         if (query.isBlank()) {
             return List.of();
         }
