@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const path = require("node:path");
 
+const common = fs.readFileSync(path.join(__dirname, "../../main/resources/static/js/common.js"), "utf8");
 const source = fs.readFileSync(path.join(__dirname, "../../main/resources/static/js/search.js"), "utf8");
 
 function element() {
@@ -31,6 +32,7 @@ function fixture() {
             return responses.shift();
         }
     });
+    vm.runInContext(common, context);
     vm.runInContext(source, context);
     const book = {title: "Dune", authors: ["Frank Herbert"],
         edition: {title: "Dune paperback", isbns: ["9780441172719"],
@@ -43,7 +45,8 @@ function fixture() {
     const reply = (status, data) => ({status, ok: status >= 200 && status < 300, json: async () => data});
     const queue = (status, data) => responses.push(
         reply(200, {headerName: "X-CSRF-TOKEN", token: "test-token"}), reply(status, data));
-    return {calls, fields, result, title, type, isbn, authors, edition, form, submit, queue};
+    const queueCsrfFailure = () => responses.push(reply(403, {}));
+    return {calls, fields, result, title, type, isbn, authors, edition, form, submit, queue, queueCsrfFailure};
 }
 
 const item = {id: 42, title:"Dune", type:"BOOK", authors:"Frank Herbert", isbnEan:"0441172717", edition:"Paperback"};
@@ -170,4 +173,14 @@ test("failed duplicate check has no registration link", async () => {
     f.queue(500, {});
     await f.submit();
     assert.equal(f.result.children.length, 0);
+});
+
+test("failed CSRF request does not contact duplicate endpoint", async () => {
+    const f = fixture();
+    f.type.value = "BOOK";
+    f.queueCsrfFailure();
+    await f.submit();
+    assert.equal(f.result.dataset.state, "error");
+    assert.equal(f.fields.disabled, false);
+    assert.deepEqual(f.calls.map(c => c.url), ["/api/collection/csrf"]);
 });

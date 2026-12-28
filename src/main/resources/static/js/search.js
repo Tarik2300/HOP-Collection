@@ -144,6 +144,33 @@ function displayBooks(books) {
 }
 
 
+function addEditionInput(fields, labelText, value, maxLength) {
+    const label = document.createElement("label");
+    label.textContent = labelText;
+    const field = document.createElement("input");
+    field.type = "text";
+    field.value = value || "";
+    field.maxLength = maxLength;
+    label.appendChild(field);
+    fields.appendChild(label);
+    return field;
+}
+
+function addEditionType(fields) {
+    const label = document.createElement("label");
+    label.textContent = "Type";
+    const type = document.createElement("select");
+    for (const [value, text] of [["", "Choose type"], ["BOOK", "Book"], ["COMIC", "Comic"]]) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = text;
+        type.appendChild(option);
+    }
+    label.appendChild(type);
+    fields.appendChild(label);
+    return type;
+}
+
 // PB-16: let the collector confirm the metadata before checking.
 // The same read-only duplicate endpoint is also used by manual registration.
 function createEditionCheck(book) {
@@ -155,37 +182,14 @@ function createEditionCheck(book) {
     const form = document.createElement("form");
     const fields = document.createElement("fieldset");
     const edition = book.edition;
-    const input = (labelText, value, maxLength) => {
-        const label = document.createElement("label");
-        label.textContent = labelText;
-        const field = document.createElement("input");
-        field.type = "text";
-        field.value = value || "";
-        field.maxLength = maxLength;
-        label.appendChild(field);
-        fields.appendChild(label);
-        return field;
-    };
-
-    const title = input("Title", edition?.title || book.title, 1000);
-    const typeLabel = document.createElement("label");
-    typeLabel.textContent = "Type";
-    const type = document.createElement("select");
-    for (const [value, label] of [["", "Choose type"], ["BOOK", "Book"], ["COMIC", "Comic"]]) {
-        const option = document.createElement("option");
-        option.value = value;
-        option.textContent = label;
-        type.appendChild(option);
-    }
-    typeLabel.appendChild(type);
-    fields.appendChild(typeLabel);
-
-    const isbn = input("ISBN/EAN (optional)", edition?.isbns?.[0], 32);
-    const authors = input("Author (optional)", book.authors?.join(", "), 2000);
-    const editionInfo = input("Edition (optional)",
+    const title = addEditionInput(fields, "Title", edition?.title || book.title, 1000);
+    const type = addEditionType(fields);
+    const isbn = addEditionInput(fields, "ISBN/EAN (optional)", edition?.isbns?.[0], 32);
+    const authors = addEditionInput(fields, "Author (optional)", book.authors?.join(", "), 2000);
+    const editionInfo = addEditionInput(fields, "Edition (optional)",
         [edition?.publishers?.join(", "), edition?.publishDate].filter(Boolean).join(", "), 255);
-    const series = input("Series (optional)", "", 255);
-    const number = input("Series number (optional)", "", 255);
+    const series = addEditionInput(fields, "Series (optional)", "", 255);
+    const number = addEditionInput(fields, "Series number (optional)", "", 255);
 
     const button = document.createElement("button");
     button.type = "submit";
@@ -306,16 +310,4 @@ function renderEditionMatches(result, matches) {
         list.appendChild(row);
     }
     result.appendChild(list);
-}
-
-
-async function getCsrfToken() {
-
-    const response = await fetch("/api/collection/csrf");
-
-    if (!response.ok) {
-        throw new Error("Unable to retrieve CSRF token");
-    }
-
-    return await response.json();
 }
