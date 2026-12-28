@@ -43,26 +43,7 @@ async function searchBooks(query) {
 
         const books = await response.json();
 
-        if (books.length === 0) {
-            displayBooks(books, new Set());
-            return;
-        }
-
-        const collectionResponse = await fetch("/api/collection");
-
-        if (!collectionResponse.ok) {
-            throw new Error("Unable to retrieve collection");
-        }
-
-        const collection = await collectionResponse.json();
-
-        const savedIds = new Set(
-            collection
-                .filter(item => item.source === "OPEN_LIBRARY")
-                .map(item => item.externalId)
-        );
-
-        displayBooks(books, savedIds);
+        displayBooks(books);
 
     } catch (error) {
 
@@ -78,7 +59,7 @@ async function searchBooks(query) {
 }
 
 
-function displayBooks(books, savedIds) {
+function displayBooks(books) {
 
     searchResults.replaceChildren();
 
@@ -154,34 +135,7 @@ function displayBooks(books, savedIds) {
             edition.textContent = "No edition metadata available";
         }
 
-        // The existing collection button still refers to the work, not a confirmed edition.
-
-        const addButton = document.createElement("button");
-
-        addButton.className = "add-button";
-
-        if (savedIds.has(book.externalId)) {
-
-            addButton.textContent = "Work in collection";
-            addButton.disabled = true;
-
-        } else {
-
-            addButton.textContent = "Add work to collection";
-        }
-
-
-        addButton.addEventListener("click", async () => {
-
-            await addToCollection(
-                book,
-                addButton,
-                savedIds
-            );
-        });
-
-
-        info.append(title, author, year, edition, createEditionCheck(book), addButton);
+        info.append(title, author, year, edition, createEditionCheck(book));
 
         card.append(cover, info);
 
@@ -196,7 +150,7 @@ function createEditionCheck(book) {
     const panel = document.createElement("details");
     panel.className = "edition-check";
     const summary = document.createElement("summary");
-    summary.textContent = "Check my collection";
+    summary.textContent = "Check my collection / register";
 
     const form = document.createElement("form");
     const fields = document.createElement("fieldset");
@@ -226,7 +180,7 @@ function createEditionCheck(book) {
     typeLabel.appendChild(type);
     fields.appendChild(typeLabel);
 
-    const isbn = input("ISBN/EAN (optional)", edition?.isbns?.[0], 40);
+    const isbn = input("ISBN/EAN (optional)", edition?.isbns?.[0], 32);
     const authors = input("Author (optional)", book.authors?.join(", "), 2000);
     const editionInfo = input("Edition (optional)",
         [edition?.publishers?.join(", "), edition?.publishDate].filter(Boolean).join(", "), 255);
@@ -294,11 +248,25 @@ async function checkEdition(data, fields, result) {
             throw new Error("Invalid duplicate response");
         }
         renderEditionMatches(result, matches);
+        const register = document.createElement("a");
+        register.className = "register-edition-link";
+        register.textContent = "Register this edition";
+        register.href = registrationLink(data);
+        result.appendChild(register);
     } catch (error) {
         showEditionResult(result, "error", "Could not check your collection. Try again.");
     } finally {
         fields.disabled = false;
     }
+}
+
+// The fragment transfers the confirmed form values without an extra server endpoint.
+function registrationLink(data) {
+    const params = new URLSearchParams({action: "register"});
+    for (const [field, value] of Object.entries(data)) {
+        if (value) params.set(field, value);
+    }
+    return "/collection.html#" + params.toString();
 }
 
 function showEditionResult(result, state, message) {
@@ -329,6 +297,12 @@ function renderEditionMatches(result, matches) {
             item.edition || "Edition unknown", item.seriesName, item.seriesNumber]
             .filter(Boolean).join(" · ");
         row.textContent = (match.codeMatch ? "Code match: " : "Title/type match: ") + metadata;
+        if (item.id != null) {
+            const open = document.createElement("a");
+            open.textContent = "Open existing registration";
+            open.href = "/collection.html#item=" + encodeURIComponent(item.id);
+            row.append(" ", open);
+        }
         list.appendChild(row);
     }
     result.appendChild(list);
@@ -344,61 +318,4 @@ async function getCsrfToken() {
     }
 
     return await response.json();
-}
-
-
-async function addToCollection(book, button, savedIds) {
-
-    button.disabled = true;
-    button.textContent = "Adding...";
-
-    try {
-
-        const csrf = await getCsrfToken();
-
-        const response = await fetch("/api/collection", {
-
-            method: "POST",
-
-            headers: {
-                "Content-Type": "application/json",
-                [csrf.headerName]: csrf.token
-            },
-
-            body: JSON.stringify(book)
-        });
-
-
-        if (response.status === 409) {
-
-            throw new Error(
-                "Book already exists or conflicts with existing data."
-            );
-        }
-
-
-        if (!response.ok) {
-
-            throw new Error(
-                `Unable to add book (${response.status})`
-            );
-        }
-
-
-        savedIds.add(book.externalId);
-
-        button.textContent = "Work in collection";
-
-        statusMessage.textContent =
-            `${book.title} was added to your collection.`;
-
-    } catch (error) {
-
-        console.error(error);
-
-        button.disabled = false;
-        button.textContent = "Add work to collection";
-
-        statusMessage.textContent = error.message;
-    }
 }

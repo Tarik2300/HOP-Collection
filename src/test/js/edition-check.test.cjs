@@ -23,6 +23,7 @@ function fixture() {
     const calls = [];
     const responses = [];
     const context = vm.createContext({
+        URLSearchParams,
         document: {getElementById: element, createElement: element},
         fetch: async (url, options) => {
             calls.push({url, options});
@@ -45,7 +46,7 @@ function fixture() {
     return {calls, fields, result, title, type, isbn, authors, edition, form, submit, queue};
 }
 
-const item = {title:"Dune", type:"BOOK", authors:"Frank Herbert", isbnEan:"0441172717", edition:"Paperback"};
+const item = {id: 42, title:"Dune", type:"BOOK", authors:"Frank Herbert", isbnEan:"0441172717", edition:"Paperback"};
 
 test("prefills suggested edition and asks for type before checking", async () => {
     const f = fixture();
@@ -127,4 +128,46 @@ test("malformed response and blank title do not show no match", async () => {
     await f.submit();
     assert.equal(f.result.dataset.state, "insufficient");
     assert.equal(f.calls.length, 2);
+});
+
+test("registration link uses confirmed edited fields and does not save", async () => {
+    const f = fixture();
+    f.title.value = "Dune & Ørken";
+    f.type.value = "COMIC";
+    f.isbn.value = "";
+    f.edition.value = "My edition";
+    f.queue(200, []);
+    await f.submit();
+    const link = f.result.children[0];
+    assert.equal(link.textContent, "Register this edition");
+    const params = new URLSearchParams(link.href.split("#")[1]);
+    assert.equal(params.get("action"), "register");
+    assert.equal(params.get("title"), "Dune & Ørken");
+    assert.equal(params.get("type"), "COMIC");
+    assert.equal(params.get("authors"), "Frank Herbert");
+    assert.equal(params.get("edition"), "My edition");
+    assert.equal(params.has("isbnEan"), false);
+    assert.deepEqual(f.calls.map(c => c.url), ["/api/collection/csrf", "/api/collection/duplicates"]);
+    f.form.input();
+    assert.equal(f.result.children.length, 0);
+});
+
+test("matching entry links to its existing registration rather than saving", async () => {
+    const f = fixture();
+    f.type.value = "BOOK";
+    f.queue(200, [{item, codeMatch:true, titleTypeMatch:false}]);
+    await f.submit();
+    const open = f.result.children[0].children[0].children[1];
+    assert.equal(open.textContent, "Open existing registration");
+    assert.equal(open.href, "/collection.html#item=42");
+    assert.equal(f.result.children[1].textContent, "Register this edition");
+    assert.equal(f.calls.length, 2);
+});
+
+test("failed duplicate check has no registration link", async () => {
+    const f = fixture();
+    f.type.value = "BOOK";
+    f.queue(500, {});
+    await f.submit();
+    assert.equal(f.result.children.length, 0);
 });

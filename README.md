@@ -10,7 +10,7 @@ Webbaseret Java-applikation til administration af bog- og tegneseriesamlinger me
 - Manuel registrering, også når API-opslag ikke finder værket eller metadata mangler.
 - Kamerabaseret stregkodescanning uden AI er en valgfri Could-funktion efter MVP.
 
-`dev` er den fælles integrationsbranch for den aktuelle udviklingsversion frem til PB-16. Registrering direkte fra en bekræftet udgave (PB-17), fuld regression, live API-test og gruppereview afventer. `main` opdateres først, når gruppen har godkendt udviklingsversionen.
+`dev` er den fælles integrationsbranch. Denne version inkluderer funktionaliteten frem til PB-17. Live API-test (PB-18) og gruppereview afventer. `main` opdateres først, når gruppen har godkendt udviklingsversionen.
 
 ## Lokal udvikling
 
@@ -57,20 +57,30 @@ Open Library Search API returnerer værker. Via `editions` og specifikke underfe
 
 Ved ISBN-søgning vises udgaven kun, hvis det returnerede udgave-ISBN matcher den søgte kode (ISBN-10/13-ækvivalens). Ved titelsøgning er det en foreslået udgave, ikke et sikkert match. Manglende/ugyldige ISBN og øvrige metadata udelades. Open Library returnerer normalt én relevant udgave pr. værk; det er ikke en komplet udgaveliste. Se [Search API](https://openlibrary.org/dev/docs/api/search). Ingen ny API-nøgle, ingen nye afhængigheder, eksisterende timeout og HTTP 502-håndtering bevares.
 
-Den eksisterende registreringsknap registrerer fortsat værket, ikke den foreslåede udgave. PB-16 kontrollerer den bekræftede udgave mod egen samling, og PB-17 forudfylder den manuelle formular. Der ændres ikke på databasemodellen i PB-15.
+PB-16 kontrollerer den bekræftede udgave mod egen samling, og PB-17 forudfylder den eksisterende registreringsformular. Der ændres ikke på databasemodellen i PB-15.
 
 ## Dubletkontrol fra API-resultat (PB-16)
 
-Åbn **Check my collection** på et søgeresultat, vælg bog/tegneserie og bekræft titel samt valgfrie metadata. ISBN/EAN må rettes eller fjernes. Klik **Confirm and check**. Samme `POST /api/collection/duplicates` og CSRF-token som den manuelle registrering anvendes; CollectionService sammenligner kun den indloggede brugers poster. Ingen API-kald eller databaseændringer er nødvendige under kontrollen.
+Åbn **Check my collection / register** på et søgeresultat, vælg bog/tegneserie og bekræft titel samt valgfrie metadata. ISBN/EAN må rettes eller fjernes. Klik **Confirm and check**. Samme `POST /api/collection/duplicates` og CSRF-token som den manuelle registrering anvendes; CollectionService sammenligner kun den indloggede brugers poster. Ingen API-kald eller databaseændringer er nødvendige under kontrollen.
 
 - Kodematch: samme normaliserede ISBN/EAN (inkl. ISBN-10/13-ækvivalens).
 - Mulig dublet: normaliseret titel og type matcher; sammenlign oplysninger om udgaven.
 - Intet match: gælder kun de indsendte oplysninger.
 - Utilstrækkelige/ugyldige oplysninger: manglende titel/type eller ugyldig kode. API-/netværksfejl vises særskilt.
 
-Kontrollen viser eksisterende posters titel, type, forfatter, kode, udgave og serie hvor tilgængelige. Den gemmer intet og påstår ikke, at et kodematch er en sikker identisk udgave. Den tidligere værkregistrering er separat; udgaveregistrering følger PB-17.
+Kontrollen viser eksisterende posters titel, type, forfatter, kode, udgave og serie hvor tilgængelige. Den gemmer intet og påstår ikke, at et kodematch er en sikker identisk udgave. Fra kontrolresultatet kan du åbne en eksisterende registrering eller fortsætte til formularen (PB-17).
 
 Frontend-test (valgfri for udviklere med Node.js): `node --test src/test/js/edition-check.test.cjs`. Spring-testen i CollectionOwnershipTest kontrollerer read-only API-kald, kodeækvivalens, ejeradskillelse og manglende/ugyldige felter.
+
+## Registrér direkte fra API-opslag (PB-17)
+
+Søg efter en bog eller tegneserie på Home, åbn **Check my collection / register**, vælg type, ret eventuelle udgaveoplysninger og klik **Confirm and check**.
+
+- Ved et match kan **Open existing registration** åbne posten fra egen samling i den eksisterende redigeringsformular.
+- **Register this edition** åbner My Collection med de bekræftede oplysninger forudfyldt (titel, type, forfatter, ISBN/EAN, udgave og eventuelle serieoplysninger). Manglende oplysninger står tomme og kan udfyldes manuelt.
+- Metadata overføres via URL-fragmentet og fjernes fra adressen, når formularen er åbnet. Der gemmes intet, før brugeren klikker **Add to collection**. Den eksisterende servervalidering, dubletkontrol, bekræftelse og ejerafgrænsning genbruges.
+- Den nye post gemmes som en manuelt bekræftet registrering. Forside og værkets første udgivelsesår vises stadig i søgningen, men gemmes ikke via formularen (de er ikke felter i den eksisterende formular). Ingen ændringer i Java-modellen, databasen eller API-kontrakten.
+- Automatisk frontend-test: `node --test src/test/js/edition-check.test.cjs`. GitHub Actions har også en browser-test med simuleret søgesvar og reel lokal database, inklusive match, ændrede metadata, manglende metadata og afbrydelse.
 
 ## Samarbejde
 

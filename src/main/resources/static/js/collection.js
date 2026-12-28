@@ -15,6 +15,7 @@ const duplicateButton = document.getElementById("check-duplicates");
 const duplicateResults = document.getElementById("duplicate-results");
 let editingId = null;
 let collectionRequest = 0;
+const registrationFields = ["title", "type", "authors", "isbnEan", "edition", "seriesName", "seriesNumber"];
 const filterForm = document.getElementById("collection-filter-form");
 const searchInput = document.getElementById("collection-search");
 const typeFilter = document.getElementById("collection-type-filter");
@@ -48,6 +49,7 @@ function resetRegistrationForm() {
     registrationHeading.textContent = "Register manually";
     submitButton.textContent = "Add to collection";
     cancelEdit.hidden = true;
+    cancelEdit.textContent = "Cancel edit";
 }
 
 function editPublication(item) {
@@ -57,18 +59,56 @@ function editPublication(item) {
 
     clearDuplicateResults();
     editingId = item.id;
-    const fields = ["title", "type", "authors", "isbnEan", "edition", "seriesName", "seriesNumber"];
-    fields.forEach(field => {
-        registrationForm.elements.namedItem(field).value = item[field] ?? "";
-    });
+    fillRegistrationForm(item);
     registrationHeading.textContent = "Edit publication";
     submitButton.textContent = "Save changes";
     cancelEdit.hidden = false;
+    cancelEdit.textContent = "Cancel edit";
     registrationStatus.textContent = "";
     registrationForm.elements.namedItem("title").focus();
 }
 
-document.addEventListener("DOMContentLoaded", loadCollection);
+function fillRegistrationForm(publication) {
+    registrationFields.forEach(field => {
+        registrationForm.elements.namedItem(field).value = publication[field] ?? "";
+    });
+}
+
+// A link from Home can prefill a new registration or open one in the current user's collection.
+async function initializeCollection() {
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    const register = params.get("action") === "register";
+    const itemId = params.get("item");
+    if (register || itemId) {
+        // Consume once so reloading after a save cannot reopen the draft.
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+
+    if (register) {
+        const publication = Object.fromEntries(registrationFields.map(field => [field, params.get(field)]));
+        if (publication.title?.trim() && ["BOOK", "COMIC"].includes(publication.type)) {
+            fillRegistrationForm(publication);
+            registrationHeading.textContent = "Register from API";
+            cancelEdit.hidden = false;
+            cancelEdit.textContent = "Cancel registration";
+            registrationStatus.textContent = "Review and correct the details before saving.";
+            registrationForm.elements.namedItem("title").focus();
+        }
+    }
+
+    // Only items returned by the existing authenticated collection API can be opened.
+    const collection = await loadCollection();
+    if (!register && itemId) {
+        const item = collection?.find(item => String(item.id) === itemId);
+        if (item) {
+            editPublication(item);
+        } else {
+            registrationStatus.textContent = "Registration not found in your collection.";
+        }
+    }
+}
+
+document.addEventListener("DOMContentLoaded", initializeCollection);
 
 function compareField(label, entered, stored, equivalent = false) {
     const normalize = value => String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
@@ -279,6 +319,7 @@ async function loadCollection() {
 
         if (request === collectionRequest) {
             displayCollection(collection, query !== "");
+            return collection;
         }
 
     } catch (error) {
