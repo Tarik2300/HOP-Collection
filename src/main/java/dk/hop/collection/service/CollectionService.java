@@ -1,7 +1,6 @@
 
 package dk.hop.collection.service;
 
-import dk.hop.collection.dto.BookDto;
 import dk.hop.collection.dto.CollectionItemDto;
 import dk.hop.collection.dto.DuplicateMatchDto;
 import dk.hop.collection.dto.ManualPublicationDto;
@@ -80,42 +79,6 @@ public class CollectionService {
             // Search text need not be a valid ISBN/EAN.
             return null;
         }
-    }
-
-
-    @Transactional
-    public CollectionItemDto addBook(String username, BookDto book) {
-
-        AppUser owner = requireOwner(username);
-
-        validateBook(book);
-
-        // Each owner gets a private copy of the external publication.
-        // The existing unique source/storage-key constraint prevents concurrent duplicates.
-        String storageKey = owner.getId() + ":" + book.externalId();
-
-        Publication publication = publicationRepository
-                .findBySourceAndStorageKey(
-                        "OPEN_LIBRARY",
-                        storageKey
-                )
-                .orElseGet(() -> createPublication(book, storageKey));
-
-        if (collectionItemRepository
-                .existsByOwner_IdAndPublication_Id(owner.getId(), publication.getId())) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Book is already in your collection"
-            );
-        }
-
-        CollectionItem item = new CollectionItem(publication, owner);
-
-        CollectionItem savedItem =
-                collectionItemRepository.save(item);
-
-        return toDto(savedItem);
     }
 
 
@@ -268,67 +231,6 @@ public class CollectionService {
         return collectionItemRepository.findByIdAndOwner_Id(id, owner.getId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Collection item not found"));
-    }
-
-
-    private Publication createPublication(BookDto book, String storageKey) {
-
-        String authors =
-                book.authors() == null || book.authors().isEmpty()
-                        ? "Unknown author"
-                        : String.join(", ", book.authors());
-
-        Publication publication = new Publication(
-                storageKey,
-                "OPEN_LIBRARY",
-                book.title(),
-                authors,
-                book.publishYear(),
-                book.coverUrl(),
-                PublicationType.BOOK
-        );
-
-        publication.setApiWorkId(book.externalId());
-        return publicationRepository.save(publication);
-    }
-
-
-    private void validateBook(BookDto book) {
-
-        if (book == null
-                || book.externalId() == null
-                || !book.externalId().matches("/works/OL[0-9]+W")
-                || book.title() == null
-                || book.title().isBlank()
-                || book.title().length() > 1000) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Invalid book data"
-            );
-        }
-
-        if (book.authors() != null
-                && (book.authors().stream().anyMatch(a -> a == null)
-                || String.join(", ", book.authors()).length() > 2000)) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Invalid author data"
-            );
-        }
-
-        if (book.coverUrl() != null
-                && (book.coverUrl().length() > 1000
-                || !book.coverUrl().matches(
-                    "https://covers\\.openlibrary\\.org/b/id/[0-9]+-M\\.jpg"
-                ))) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Invalid cover URL"
-            );
-        }
     }
 
 

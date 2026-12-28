@@ -145,16 +145,14 @@ class CollectionOwnershipTest {
     }
 
     @Test
-    void sameApiBookCanBelongToBothUsersWithoutSharedEdits() throws Exception {
+    void sameBookCanBelongToBothUsersWithoutSharedEdits() throws Exception {
         String book = """
-                {"externalId":"/works/OL123W","title":"API book","authors":["Writer"]}
+                {"title":"API book","type":"BOOK","authors":"Writer","isbnEan":"9780306406157"}
                 """;
-        var first = mvc.perform(alice.write(post(API)).content(book))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.externalId").value("/works/OL123W")).andReturn();
-        var second = mvc.perform(bob.write(post(API)).content(book))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.externalId").value("/works/OL123W")).andReturn();
+        var first = mvc.perform(alice.write(post(API + "/manual")).content(book))
+                .andExpect(status().isCreated()).andReturn();
+        var second = mvc.perform(bob.write(post(API + "/manual")).content(book))
+                .andExpect(status().isCreated()).andReturn();
         var a = mapper.readTree(first.getResponse().getContentAsString());
         var b = mapper.readTree(second.getResponse().getContentAsString());
         assertNotEquals(a.get("publicationId"), b.get("publicationId"));
@@ -169,7 +167,15 @@ class CollectionOwnershipTest {
         mvc.perform(alice.write(delete(API + "/" + a.get("id").asLong())))
                 .andExpect(status().isNoContent());
         mvc.perform(get(API).session(bob.session())).andExpect(jsonPath("$", hasSize(1)));
-        mvc.perform(bob.write(post(API)).content(book)).andExpect(status().isConflict());
+        mvc.perform(bob.write(post(API + "/manual")).content(book)).andExpect(status().isConflict());
+    }
+
+    @Test
+    void oldDirectApiRegistrationRouteIsNoLongerAvailable() throws Exception {
+        mvc.perform(alice.write(post(API)).content("""
+                {"externalId":"/works/OL123W","title":"API book","authors":["Writer"]}
+                """)).andExpect(status().isMethodNotAllowed());
+        mvc.perform(get(API).session(alice.session())).andExpect(jsonPath("$", hasSize(0)));
     }
 
     @Test
