@@ -269,6 +269,62 @@ jobs:
               await page.getByRole('button',{name:'Log in'}).click();
               await page.locator('#status-message').getByText('3 items in your collection',{exact:true}).waitFor();
               console.log('PB-05 browser ownership checks passed: two isolated accounts, independent duplicate check and registration.');
+              // PB-17: mock only the external search response; keep the real collection API and database.
+              await page.route('**/api/books/search?*', async route => {
+                const query = new URL(route.request().url()).searchParams.get('q');
+                const result = query === 'Missing metadata'
+                    ? {externalId:'/works/OL2W', title:'Missing metadata', authors:[]}
+                    : {externalId:'/works/OL1W', title:'Dune', authors:['Frank Herbert'],
+                        edition:{title:'Dune paperback', isbns:['9780441172719'],
+                          publishers:['Ace'], publishDate:'1990'}};
+                await route.fulfill({json:[result]});
+              });
+              async function findEdition(query, type) {
+                await page.getByRole('link',{name:'Home',exact:true}).click();
+                await page.locator('#search-input').fill(query);
+                await page.getByRole('button',{name:'Search',exact:true}).click();
+                await page.locator('.edition-check summary').click();
+                await page.locator('.edition-check select').selectOption(type);
+              }
+              await findEdition('Dune','BOOK');
+              await page.locator('.edition-check input').first().fill('Dune & Ørken');
+              await page.getByRole('button',{name:'Confirm and check'}).click();
+              await page.getByRole('link',{name:'Register this edition'}).click();
+              await page.getByRole('heading',{name:'Register from API'}).waitFor();
+              assert.equal(await page.locator('#title').inputValue(),'Dune & Ørken');
+              assert.equal(await page.locator('#authors').inputValue(),'Frank Herbert');
+              assert.equal(await page.locator('#isbnEan').inputValue(),'9780441172719');
+              assert.equal(await page.locator('#edition').inputValue(),'Ace, 1990');
+              assert.equal(await page.locator('#seriesName').inputValue(),'');
+              await page.locator('#status-message').getByText('3 items in your collection',{exact:true}).waitFor();
+              await page.locator('#edition').fill('Corrected edition');
+              await page.getByRole('button',{name:'Add to collection'}).click();
+              await page.locator('.book-card').filter({hasText:'Dune & Ørken'}).getByText('Edition: Corrected edition',{exact:true}).waitFor();
+              await page.reload();
+              await page.getByRole('heading',{name:'Register manually'}).waitFor();
+              assert.equal(await page.locator('#title').inputValue(),'');
+              await findEdition('Dune','BOOK');
+              await page.getByRole('button',{name:'Confirm and check'}).click();
+              await page.getByRole('link',{name:'Open existing registration'}).click();
+              await page.getByRole('heading',{name:'Edit publication'}).waitFor();
+              assert.equal(await page.locator('#title').inputValue(),'Dune & Ørken');
+              assert.equal(await page.locator('#edition').inputValue(),'Corrected edition');
+              await page.getByRole('button',{name:'Cancel edit'}).click();
+              await findEdition('Missing metadata','COMIC');
+              await page.getByRole('button',{name:'Confirm and check'}).click();
+              await page.getByRole('link',{name:'Register this edition'}).click();
+              await page.getByRole('heading',{name:'Register from API'}).waitFor();
+              assert.equal(await page.locator('#isbnEan').inputValue(),'');
+              assert.equal(await page.locator('#authors').inputValue(),'');
+              assert.equal(await page.locator('#type').inputValue(),'COMIC');
+              await page.getByRole('button',{name:'Cancel registration'}).click();
+              await page.getByRole('heading',{name:'Register manually'}).waitFor();
+              await page.locator('#status-message').getByText('4 items in your collection',{exact:true}).waitFor();
+              await page.getByRole('link',{name:'Home',exact:true}).click();
+              await page.goto('http://127.0.0.1:8080/collection.html#item=999999999');
+              await page.locator('#registration-status').getByText('Registration not found in your collection.',{exact:true}).waitFor();
+              assert.equal(await page.locator('#title').inputValue(),'');
+              console.log('PB-17 browser checks passed: corrected metadata, no automatic save, existing match, missing metadata, cancel and unknown item.');
               assert.deepEqual(errors, []);
               console.log('PB-11 browser checks passed: title search, series search, combined filter, no-results state, ISBN-10/13 match and clear filters.');
               console.log('PB-10 browser checks passed: invalid edit rejected, valid edit saved, cancel edit, delete confirmation and persistence.');

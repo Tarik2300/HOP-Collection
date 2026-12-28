@@ -160,7 +160,6 @@ button:disabled {
 
 /* Collection buttons */
 
-.add-button,
 .remove-button {
     width: 100%;
     margin-top: auto;
@@ -170,19 +169,6 @@ button:disabled {
 
 .book-info p:last-of-type {
     margin-bottom: 15px;
-}
-
-.add-button {
-    background-color: #2563eb;
-}
-
-.add-button:hover:not(:disabled) {
-    background-color: #1d4ed8;
-}
-
-.add-button:disabled {
-    background-color: #64748b;
-    cursor: default;
 }
 
 .remove-button {
@@ -423,4 +409,14 @@ button:disabled {
 }
 .edition-check-result ul {
     padding-left: 18px;
+}
+
+.edition-check-result a {
+    display: block;
+    margin-top: 8px;
+    color: #1d4ed8;
+}
+
+.register-edition-link {
+    font-weight: bold;
 }
