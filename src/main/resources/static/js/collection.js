@@ -110,13 +110,35 @@ async function initializeCollection() {
 
 document.addEventListener("DOMContentLoaded", initializeCollection);
 
+function normalizeComparisonText(value) {
+    return String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
 function compareField(label, entered, stored, equivalent = false) {
-    const normalize = value => String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
-    const difference = !normalize(entered) || !normalize(stored)
-        ? "missing information"
-        : equivalent || normalize(entered) === normalize(stored) ? "same" : "different";
+    const enteredText = normalizeComparisonText(entered);
+    const storedText = normalizeComparisonText(stored);
+    let difference = "different";
+
+    if (!enteredText || !storedText) {
+        difference = "missing information";
+    } else if (equivalent || enteredText === storedText) {
+        difference = "same";
+    }
+
     return label + ": entered " + (entered || "unknown")
         + " / stored " + (stored || "unknown") + " (" + difference + ")";
+}
+
+// These details are shown in both the duplicate list and the save confirmation.
+function comparePublicationDetails(publication, match) {
+    const item = match.item;
+    return [
+        compareField("ISBN/EAN", publication.isbnEan, item.isbnEan, match.codeMatch),
+        compareField("Author", publication.authors, item.authors),
+        compareField("Edition", publication.edition, item.edition),
+        compareField("Series", publication.seriesName, item.seriesName),
+        compareField("Series number", publication.seriesNumber, item.seriesNumber)
+    ];
 }
 
 function displayDuplicateMatches(matches, publication) {
@@ -137,11 +159,7 @@ function displayDuplicateMatches(matches, publication) {
         [
             compareField("Title", publication.title, item.title),
             compareField("Type", publication.type, item.type),
-            compareField("ISBN/EAN", publication.isbnEan, item.isbnEan, match.codeMatch),
-            compareField("Author", publication.authors, item.authors),
-            compareField("Edition", publication.edition, item.edition),
-            compareField("Series", publication.seriesName, item.seriesName),
-            compareField("Series number", publication.seriesNumber, item.seriesNumber)
+            ...comparePublicationDetails(publication, match)
         ].forEach(text => {
             const row = document.createElement("li");
             row.textContent = text;
@@ -174,55 +192,90 @@ async function checkDuplicates(publication, csrf, excludedId) {
     return await response.json();
 }
 
-duplicateButton.addEventListener("click", async () => {
+function getRegistrationData() {
+    return Object.fromEntries(new FormData(registrationForm));
+}
+
+function setRegistrationBusy(busy) {
+    submitButton.disabled = busy;
+    duplicateButton.disabled = busy;
+    cancelEdit.disabled = busy;
+}
+
+// Don't use a duplicate result if the user changed the form while waiting.
+function hasRegistrationChanged(publication, excludedId) {
+    return JSON.stringify(publication) !== JSON.stringify(getRegistrationData())
+        || editingId !== excludedId;
+}
+
+async function checkRegistrationDuplicates() {
     if (!registrationForm.reportValidity()) {
         return;
     }
-    const publication = Object.fromEntries(new FormData(registrationForm));
+    const publication = getRegistrationData();
     const excludedId = editingId;
-    duplicateButton.disabled = true;
-    submitButton.disabled = true;
-    cancelEdit.disabled = true;
+    setRegistrationBusy(true);
     clearDuplicateResults();
     registrationStatus.textContent = "Checking collection...";
     try {
         const csrf = await getCsrfToken();
         const matches = await checkDuplicates(publication, csrf, excludedId);
-        if (matches !== null) {
-            if (JSON.stringify(publication) !== JSON.stringify(Object.fromEntries(new FormData(registrationForm)))
-                    || editingId !== excludedId) {
-                registrationStatus.textContent = "Details changed. Check again.";
-                return;
-            }
-            displayDuplicateMatches(matches, publication);
-            registrationStatus.textContent = "";
+        if (matches === null) {
+            return;
         }
+        if (hasRegistrationChanged(publication, excludedId)) {
+            registrationStatus.textContent = "Details changed. Check again.";
+            return;
+        }
+        displayDuplicateMatches(matches, publication);
+        registrationStatus.textContent = "";
     } catch (error) {
         console.error(error);
         registrationStatus.textContent = "Unable to check duplicates. Please try again.";
     } finally {
-        duplicateButton.disabled = false;
-        submitButton.disabled = false;
-        cancelEdit.disabled = false;
+        setRegistrationBusy(false);
     }
-});
+}
 
-registrationForm.addEventListener("submit", async (event) => {
+duplicateButton.addEventListener("click", checkRegistrationDuplicates);
+
+function confirmDuplicateSave(matches, publication) {
+    displayDuplicateMatches(matches, publication);
+    const details = [];
+    for (const match of matches) {
+        details.push(match.item.title + " (" + match.item.type + ")\n"
+            + comparePublicationDetails(publication, match).join("\n"));
+    }
+    return window.confirm("Possible duplicates – verify the edition.\n\n"
+        + details.join("\n\n") + "\n\nSave anyway?");
+}
+
+async function sendPublication(publication, csrf, excludedId, confirmDuplicate) {
+    const isEditing = excludedId !== null;
+    const path = isEditing ? `/api/collection/${excludedId}` : "/api/collection/manual";
+    const url = path + (confirmDuplicate ? "?confirmDuplicate=true" : "");
+    return await fetch(url, {
+        method: isEditing ? "PUT" : "POST",
+        headers: {
+            "Content-Type": "application/json",
+            [csrf.headerName]: csrf.token
+        },
+        body: JSON.stringify(publication)
+    });
+}
+
+async function saveRegistration(event) {
     event.preventDefault();
-
-    const button = submitButton;
-    const publication = Object.fromEntries(new FormData(registrationForm));
+    const publication = getRegistrationData();
 
     if (!publication.title.trim()) {
         registrationStatus.textContent = "Please enter a title.";
         return;
     }
 
-    button.disabled = true;
-    duplicateButton.disabled = true;
-    cancelEdit.disabled = true;
-    const isEditing = editingId !== null;
+    setRegistrationBusy(true);
     const excludedId = editingId;
+    const isEditing = excludedId !== null;
     clearDuplicateResults();
     registrationStatus.textContent = "Saving...";
 
@@ -232,39 +285,18 @@ registrationForm.addEventListener("submit", async (event) => {
         if (matches === null) {
             return;
         }
-        if (JSON.stringify(publication) !== JSON.stringify(Object.fromEntries(new FormData(registrationForm)))
-                || editingId !== excludedId) {
+        if (hasRegistrationChanged(publication, excludedId)) {
             registrationStatus.textContent = "Details changed. Check again.";
             return;
         }
-        if (matches.length) {
-            displayDuplicateMatches(matches, publication);
-            const details = matches.map(({item, codeMatch}) =>
-                item.title + " (" + item.type + ")\n"
-                + [
-                    compareField("ISBN/EAN", publication.isbnEan, item.isbnEan, codeMatch),
-                    compareField("Author", publication.authors, item.authors),
-                    compareField("Edition", publication.edition, item.edition),
-                    compareField("Series", publication.seriesName, item.seriesName),
-                    compareField("Series number", publication.seriesNumber, item.seriesNumber)
-                ].join("\n")).join("\n\n");
-            const confirmed = window.confirm("Possible duplicates – verify the edition.\n\n"
-                + details + "\n\nSave anyway?");
-            if (!confirmed) {
-                registrationStatus.textContent = "Not saved. You can change the details or cancel.";
-                return;
-            }
+
+        const hasDuplicates = matches.length > 0;
+        if (hasDuplicates && !confirmDuplicateSave(matches, publication)) {
+            registrationStatus.textContent = "Not saved. You can change the details or cancel.";
+            return;
         }
-        const path = isEditing ? `/api/collection/${excludedId}` : "/api/collection/manual";
-        const url = path + (matches.length ? "?confirmDuplicate=true" : "");
-        const response = await fetch(url, {
-            method: isEditing ? "PUT" : "POST",
-            headers: {
-                "Content-Type": "application/json",
-                [csrf.headerName]: csrf.token
-            },
-            body: JSON.stringify(publication)
-        });
+
+        const response = await sendPublication(publication, csrf, excludedId, hasDuplicates);
 
         if (response.status === 400) {
             registrationStatus.textContent =
@@ -287,11 +319,11 @@ registrationForm.addEventListener("submit", async (event) => {
         console.error(error);
         registrationStatus.textContent = "Unable to save. Please try again.";
     } finally {
-        button.disabled = false;
-        duplicateButton.disabled = false;
-        cancelEdit.disabled = false;
+        setRegistrationBusy(false);
     }
-});
+}
+
+registrationForm.addEventListener("submit", saveRegistration);
 
 
 async function loadCollection() {
@@ -449,18 +481,6 @@ function displayCollection(collection, hasFilters = false) {
 
         collectionResults.appendChild(card);
     });
-}
-
-
-async function getCsrfToken() {
-
-    const response = await fetch("/api/collection/csrf");
-
-    if (!response.ok) {
-        throw new Error("Unable to retrieve CSRF token");
-    }
-
-    return await response.json();
 }
 
 
