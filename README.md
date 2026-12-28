@@ -127,3 +127,9 @@ Eksisterende regressionstests dækker CSRF, adgangskontrol, adskillelse mellem b
 - Opret en kortlivet PB-/feature-branch fra `dev`, og opret pull request tilbage til `dev`. Henvis til PB-ID. Når integrationsversionen er testet og godkendt, opret en pull request fra `dev` til `main`.
 - Kør relevante tests og opdatér dokumentationen inden review. Et andet gruppemedlem gennemgår ændringen før merge. Den fælles GitHub Actions-workflow kører Maven-, frontend- og regressionstests ved push til `dev` og pull requests til `dev` og `main`.
 - Opbevar API-nøgler i lokale miljøvariabler.
+
+## Responsivt design (PB-20)
+
+Den eksisterende brugerflade bruger almindelig HTML, CSS og JavaScript. Alle fire sider (Home, My Collection, login og registrering) deler stylesheetet `style.css`. CSS Grid tilpasser antallet af bogkort efter den tilgængelige bredde. Flexbox og en enkel media query ved 600 px placerer navigation, søgning og filtre på flere linjer på små skærme. Formularfelter og knapper har større trykflader, og `:focus-visible` markerer elementer ved tastaturbetjening. Søgefeltet har også et tilgængeligt navn.
+
+Browserregressionen kontrollerer 320, 390, 768 og 1280 px, at siderne ikke har vandret overflow, at kortgitteret skifter kolonner, og at søgning og udgavevisning kan betjenes med tastaturet. API-svaret simuleres i testen, så visuel regression ikke afhænger af Open Library. Den manuelle brugertest med rigtige brugere følger i PB-22.

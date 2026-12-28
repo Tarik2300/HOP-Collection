@@ -8,6 +8,7 @@ body {
     font-family: Arial, sans-serif;
     background-color: #f4f5f7;
     color: #242424;
+    line-height: 1.5;
 }
 
 header {
@@ -22,6 +23,8 @@ nav {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
 }
 
 nav h2 {
@@ -75,6 +78,8 @@ button {
     padding: 12px 24px;
     font-size: 16px;
     cursor: pointer;
+    min-height: 44px;
+    white-space: normal;
 }
 
 button:hover {
@@ -89,7 +94,7 @@ button:disabled {
 .book-grid {
     display: grid;
     grid-template-columns:
-        repeat(auto-fill, minmax(180px, 1fr));
+        repeat(auto-fill, minmax(min(100%, 240px), 1fr));
     gap: 24px;
 }
 
@@ -136,7 +141,8 @@ button:disabled {
 .nav-links {
     display: flex;
     align-items: center;
-    gap: 20px;
+    flex-wrap: wrap;
+    gap: 16px;
 }
 
 .nav-links a:hover {
@@ -149,6 +155,7 @@ button:disabled {
 .book-card {
     display: flex;
     flex-direction: column;
+    min-width: 0;
 }
 
 .book-info {
@@ -231,6 +238,7 @@ button:disabled {
 
 .book-info {
     overflow-wrap: anywhere;
+    min-width: 0;
 }
 
 
@@ -268,7 +276,7 @@ button:disabled {
 
 #collection-filter-form input {
     flex: 1;
-    min-width: 180px;
+    min-width: min(100%, 180px);
 }
 
 #clear-filters {
@@ -334,17 +342,6 @@ button:disabled {
     color: #17653a;
 }
 
-.nav-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-}
-
-
-.nav-links {
-    align-items: center;
-}
-
 .nav-logout {
     background: transparent;
     padding: 8px 12px;
@@ -360,8 +357,8 @@ button:disabled {
     cursor: pointer;
     color: #1d4ed8;
     font-weight: bold;
-    font-size: 13px;
-    padding: 8px 0;
+    font-size: 14px;
+    padding: 10px 0;
 }
 .edition-check fieldset {
     padding: 0;
@@ -377,6 +374,7 @@ button:disabled {
 .edition-check select {
     display: block;
     width: 100%;
+    min-width: 0;
     padding: 8px;
     border: 1px solid #ccc;
     border-radius: 6px;
@@ -419,4 +417,75 @@ button:disabled {
 
 .register-edition-link {
     font-weight: bold;
+}
+
+/* Readable controls and visible keyboard focus */
+:focus-visible {
+    outline: 3px solid #1d4ed8;
+    outline-offset: 3px;
+}
+
+header :focus-visible {
+    outline-color: white;
+}
+
+input,
+select {
+    min-height: 44px;
+}
+
+#status-message,
+#registration-status {
+    overflow-wrap: anywhere;
+}
+
+/* Phone layout: keep forms and navigation within the screen. */
+@media (max-width: 600px) {
+    nav {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 16px;
+    }
+
+    .nav-links {
+        gap: 12px;
+    }
+
+    main {
+        padding: 16px;
+    }
+
+    .search-section {
+        margin: 16px 0 24px;
+    }
+
+    .search-section h1 {
+        font-size: 26px;
+    }
+
+    #search-form,
+    #collection-filter-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    #search-form input,
+    #collection-filter-form input,
+    #collection-filter-form select {
+        width: 100%;
+        flex: none;
+    }
+
+    .book-grid {
+        gap: 16px;
+    }
+
+    .registration-section,
+    .account-panel {
+        padding: 16px;
+    }
+
+    .account-panel {
+        margin: 16px auto;
+    }
 }
