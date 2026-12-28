@@ -56,9 +56,14 @@ public class OpenLibraryService {
                     ? book.get("first_publish_year").asInt()
                     : null;
 
-            books.add(new BookDto(key, title, strings(book.path("author_name")),
-                    publishYear, coverUrl(book.path("cover_i")),
-                    readEdition(book.path("editions").path("docs"), requestedIsbn)));
+            books.add(new BookDto(
+                    key,
+                    title,
+                    strings(book.path("author_name")),
+                    publishYear,
+                    coverUrl(book.path("cover_i")),
+                    readEdition(book.path("editions").path("docs"), requestedIsbn)
+            ));
         }
         return books;
     }
@@ -86,10 +91,14 @@ public class OpenLibraryService {
             }
 
             List<String> dates = strings(edition.path("publish_date"));
-            return new EditionDto(id, edition.path("title").asText(null),
-                    isbns, strings(edition.path("publisher")),
+            return new EditionDto(
+                    id,
+                    edition.path("title").asText(null),
+                    isbns,
+                    strings(edition.path("publisher")),
                     dates.isEmpty() ? null : dates.getFirst(),
-                    coverUrl(edition.path("cover_i")));
+                    coverUrl(edition.path("cover_i"))
+            );
         }
         return null;
     }

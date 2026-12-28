@@ -1,0 +1,8 @@
+# Match the existing four-space indentation in application source files.
+root = true
+
+[*.{java,js,cjs,css,html}]
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+insert_final_newline = true

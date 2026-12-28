@@ -48,22 +48,18 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/login", "/register", "/css/**", "/js/**", "/error").permitAll()
-                .anyRequest().authenticated()
-        )
-        .formLogin(login -> login
-                .loginPage("/login")
-                .defaultSuccessUrl("/collection.html", true)
-                .permitAll()
-        )
-        .logout(logout -> logout
-                .logoutSuccessUrl("/login?logout")
-                .permitAll()
-        )
-        .exceptionHandling(errors -> errors.defaultAuthenticationEntryPointFor(
-                new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
-                new AntPathRequestMatcher("/api/**")
-        ));
+                        .requestMatchers("/login", "/register", "/css/**", "/js/**", "/error").permitAll()
+                        .anyRequest().authenticated())
+                .formLogin(login -> login
+                        .loginPage("/login")
+                        .defaultSuccessUrl("/collection.html", true)
+                        .permitAll())
+                .logout(logout -> logout
+                        .logoutSuccessUrl("/login?logout")
+                        .permitAll())
+                .exceptionHandling(errors -> errors.defaultAuthenticationEntryPointFor(
+                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                        new AntPathRequestMatcher("/api/**")));
 
         return http.build();
     }

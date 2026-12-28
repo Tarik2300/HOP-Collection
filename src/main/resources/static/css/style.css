@@ -172,14 +172,11 @@ button:disabled {
     margin-top: auto;
     font-size: 13px;
     padding: 10px 12px;
+    background-color: #dc2626;
 }
 
 .book-info p:last-of-type {
     margin-bottom: 15px;
-}
-
-.remove-button {
-    background-color: #dc2626;
 }
 
 .remove-button:hover:not(:disabled) {
