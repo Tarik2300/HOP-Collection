@@ -10,7 +10,7 @@ Webbaseret Java-applikation til administration af bog- og tegneseriesamlinger me
 - Manuel registrering, også når API-opslag ikke finder værket eller metadata mangler.
 - Kamerabaseret stregkodescanning uden AI er en valgfri Could-funktion efter MVP.
 
-`dev` er den fælles integrationsbranch. Denne version inkluderer funktionaliteten frem til PB-17. Live API-test (PB-18) og gruppereview afventer. `main` opdateres først, når gruppen har godkendt udviklingsversionen.
+`dev` er den fælles integrationsbranch. Denne version inkluderer funktionaliteten frem til PB-17 og API-testen (PB-18). Gruppereview afventer. `main` opdateres først, når gruppen har godkendt udviklingsversionen.
 
 ## Lokal udvikling
 
@@ -81,6 +81,35 @@ Søg efter en bog eller tegneserie på Home, åbn **Check my collection / regist
 - Metadata overføres via URL-fragmentet og fjernes fra adressen, når formularen er åbnet. Der gemmes intet, før brugeren klikker **Add to collection**. Den eksisterende servervalidering, dubletkontrol, bekræftelse og ejerafgrænsning genbruges.
 - Den nye post gemmes som en manuelt bekræftet registrering. Forside og værkets første udgivelsesår vises stadig i søgningen, men gemmes ikke via formularen (de er ikke felter i den eksisterende formular). Ingen ændringer i Java-modellen, databasen eller API-kontrakten.
 - Automatisk frontend-test: `node --test src/test/js/edition-check.test.cjs`. GitHub Actions har også en browser-test med simuleret søgesvar og reel lokal database, inklusive match, ændrede metadata, manglende metadata og afbrydelse.
+
+## API-test og begrænsninger (PB-18)
+
+**28. december 2026 – live-stikprøve.** Seks sekventielle opslag gennem den faktiske OpenLibraryService på GitHub Actions, uden simuleret API-svar. Målt tid er servicen inkl. HTTP og mapping, ikke browserens rendering. Maks. 20 resultater pr. opslag.
+
+| Opslag | Resultater | Uden ISBN i udgaven | Uden forfatter | Uden forside (værk og udgave) | Svartid |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dune Frank Herbert | 20 | 1 | 0 | 1 | 3.970 ms |
+| Watchmen Alan Moore | 20 | 0 | 1 | 11 | 1.857 ms |
+| Pride and Prejudice Jane Austen | 20 | 7 | 0 | 6 | 4.387 ms |
+| ISBN-13 9780441172719 | 1 | 0 | 0 | 0 | 75 ms |
+| ISBN-10 0441172717 | 1 | 0 | 0 | 0 | 191 ms |
+| zzzxxyhopunknownwork20261228 | 0 | 0 | 0 | 0 | 137 ms |
+
+Alle seks opslag svarede; gennemsnit ca. 1,77 sekunder (75–4.387 ms). De tre titelsøgninger fandt det ønskede værk blandt resultaterne; de returnerede også relaterede værker/udgaver (fx Dune Messiah). Titel/forfatter-match i loggen er en simpel tekstindikator, ikke en valideret præcisionsmåling. ISBN-opslagene returnerede samme udgave (/books/OL24981555M) med flere ISBN-koder, herunder den søgte ISBN-10/13-pair. Det er ikke bevis for samme fysiske udgave. Den ukendte søgning gav 0 resultater. Der var 8 resultater uden udgave-ISBN på tværs af de tre titelsøgninger; tegneserien havde 11 resultater uden forside. Stikprøven er ikke repræsentativ for katalogets samlede dækning eller fejlrate.
+
+**Automatiske tests.** 69 almindelige Maven-tests bestod (én valgfri live-test springes over som standard), 10 frontend-tests bestod, og HTTP-, H2-genstart og Chromium-regression bestod. Live-testen bestod særskilt. Mock-tests dækker manglende metadata, flere udgaver, delte ISBN-koder, ISBN-10/13, ugyldig ISBN (400), tomme resultater, API-fejl/timeout (502) og ejerafgrænsning. Manuel registrering uden kode og bekræftelse af mulige dubletter er fortsat nødvendige.
+
+**Drift og begrænsninger.** Open Library tilbyder gratis offentlig lavvolumen-søgning uden API-nøgle; der er ingen API-udgift for denne stikprøve. Standardgrænsen er 1 forespørgsel/sekund og 3 med korrekt identificeret User-Agent og kontaktoplysning. Undgå masseopslag; ved regelmæssig brug bør gruppen registrere/identificere applikationen og overveje caching. Search API returnerer normalt én relevant udgave pr. værk, ikke en komplet udgaveliste. Katalogdata kan være mangelfulde, fejlklassificerede eller sammenblandede, så systemet må ikke afgøre udgaveidentitet alene ud fra titel eller kode.
+
+**Gentagelse.** Normal CI er uafhængig af netværket. Kør den valgfri test i PowerShell:
+
+```powershell
+$env:HOP_LIVE_API_TEST = "true"
+.\mvnw.cmd "-Dtest=OpenLibraryLiveTest" test
+Remove-Item Env:HOP_LIVE_API_TEST
+```
+
+GitHub Actions kører også live-testen ved manuel workflow-kørsel eller en PR med `[live-api]` i titlen. Live-testen må ikke blokere den normale regression ved katalog- eller netværksfejl. Se [testkørsel 28/12](https://github.com/Tarik2300/HOP-Collection/actions/runs/52216726887), [Open Library API-vilkår og grænser](https://openlibrary.org/developers/api) og [Search API](https://openlibrary.org/dev/docs/api/search).
 
 ## Samarbejde
 
