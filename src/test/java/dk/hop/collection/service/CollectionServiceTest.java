@@ -1,6 +1,8 @@
 package dk.hop.collection.service;
 
-import dk.hop.collection.dto.BookDto;
+import dk.hop.collection.model.CollectionItem;
+import dk.hop.collection.model.Publication;
+import dk.hop.collection.repository.AppUserRepository;
 import dk.hop.collection.dto.ManualPublicationDto;
 import dk.hop.collection.model.PublicationType;
 import jakarta.persistence.EntityManager;
@@ -31,6 +33,9 @@ class CollectionServiceTest {
 
     @Autowired
     private RegistrationService registrationService;
+
+    @Autowired
+    private AppUserRepository userRepository;
 
     @BeforeEach
     void createOwner() {
@@ -92,12 +97,33 @@ class CollectionServiceTest {
     }
 
     @Test
-    void existingApiRegistrationStillWorks() {
-        var item = collectionService.addBook("serviceuser", new BookDto(
-                "/works/OL123W", "API book", List.of("Author"), 2020, null));
+    void existingApiRegistrationCanStillBeReadEditedAndRemoved() {
+        var owner = userRepository.findByUsername("serviceuser").orElseThrow();
+        // Simulate a registration already saved by the old API route.
+        Publication publication = new Publication(owner.getId() + ":/works/OL123W",
+                "OPEN_LIBRARY", "API book", "Author", 2020, null, PublicationType.BOOK);
+        publication.setApiWorkId("/works/OL123W");
+        entityManager.persist(publication);
+        entityManager.persist(new CollectionItem(publication, owner));
+        entityManager.flush();
+        entityManager.clear();
 
+        var item = collectionService.getCollection("serviceuser").getFirst();
         assertEquals("OPEN_LIBRARY", item.source());
         assertEquals("API book", item.title());
+        assertEquals("/works/OL123W", item.externalId());
+
+        collectionService.updatePublication("serviceuser", item.id(),
+                new ManualPublicationDto("Updated API book", PublicationType.BOOK,
+                        "Author", null, null, null, null));
+        entityManager.flush();
+        entityManager.clear();
+        var updated = collectionService.getCollection("serviceuser").getFirst();
+        assertEquals("Updated API book", updated.title());
+        assertEquals("/works/OL123W", updated.externalId());
+
+        collectionService.removeBook("serviceuser", item.id());
+        assertTrue(collectionService.getCollection("serviceuser").isEmpty());
     }
 
     @Test

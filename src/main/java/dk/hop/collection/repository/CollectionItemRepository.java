@@ -8,8 +8,6 @@ import java.util.Optional;
 
 public interface CollectionItemRepository extends JpaRepository<CollectionItem, Long> {
 
-    boolean existsByOwner_IdAndPublication_Id(Long ownerId, Long publicationId);
-
     List<CollectionItem> findAllByOwner_IdOrderByAddedAtDesc(Long ownerId);
 
     Optional<CollectionItem> findByIdAndOwner_Id(Long id, Long ownerId);

@@ -79,7 +79,7 @@ Søg efter en bog eller tegneserie på Home, åbn **Check my collection / regist
 - Ved et match kan **Open existing registration** åbne posten fra egen samling i den eksisterende redigeringsformular.
 - **Register this edition** åbner My Collection med de bekræftede oplysninger forudfyldt (titel, type, forfatter, ISBN/EAN, udgave og eventuelle serieoplysninger). Manglende oplysninger står tomme og kan udfyldes manuelt.
 - Metadata overføres via URL-fragmentet og fjernes fra adressen, når formularen er åbnet. Der gemmes intet, før brugeren klikker **Add to collection**. Den eksisterende servervalidering, dubletkontrol, bekræftelse og ejerafgrænsning genbruges.
-- Den nye post gemmes som en manuelt bekræftet registrering. Forside og værkets første udgivelsesår vises stadig i søgningen, men gemmes ikke via formularen (de er ikke felter i den eksisterende formular). Ingen ændringer i Java-modellen, databasen eller API-kontrakten.
+- Den nye post gemmes som en manuelt bekræftet registrering. Forside og værkets første udgivelsesår vises stadig i søgningen, men gemmes ikke via formularen (de er ikke felter i den eksisterende formular). Den bekræftede formular bruger samme `POST /api/collection/manual` som manuel registrering. Den tidligere direkte registreringsvej (`POST /api/collection`) er fjernet, da brugerfladen ikke længere benytter den. Eksisterende API-poster kan stadig vises, redigeres og fjernes; databasemodellen er uændret.
 - Automatisk frontend-test: `node --test src/test/js/edition-check.test.cjs`. GitHub Actions har også en browser-test med simuleret søgesvar og reel lokal database, inklusive match, ændrede metadata, manglende metadata og afbrydelse.
 
 ## API-test og begrænsninger (PB-18)
