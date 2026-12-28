@@ -3,7 +3,6 @@ package dk.hop.collection.dto;
 import java.time.LocalDateTime;
 
 public record CollectionItemDto(
-
         Long id,
         Long publicationId,
         String externalId,
@@ -18,6 +17,5 @@ public record CollectionItemDto(
         String seriesName,
         String seriesNumber,
         LocalDateTime addedAt
-
 ) {
 }

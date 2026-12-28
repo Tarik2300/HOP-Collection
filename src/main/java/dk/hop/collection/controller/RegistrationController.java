@@ -24,9 +24,11 @@ public class RegistrationController {
     }
 
     @PostMapping("/register")
-    public String register(@RequestParam(name = "username", defaultValue = "") String username,
-                           @RequestParam(name = "password", defaultValue = "") String password,
-                           Model model, HttpServletResponse response) {
+    public String register(
+            @RequestParam(name = "username", defaultValue = "") String username,
+            @RequestParam(name = "password", defaultValue = "") String password,
+            Model model,
+            HttpServletResponse response) {
         try {
             registrationService.register(username, password);
             return "redirect:/login?created";
