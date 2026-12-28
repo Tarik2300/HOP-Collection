@@ -11,4 +11,6 @@ public interface CollectionItemRepository extends JpaRepository<CollectionItem, 
     List<CollectionItem> findAllByOwner_IdOrderByAddedAtDesc(Long ownerId);
 
     Optional<CollectionItem> findByIdAndOwner_Id(Long id, Long ownerId);
+
+    boolean existsByPublication_Id(Long publicationId);
 }

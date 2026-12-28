@@ -80,6 +80,36 @@ class CollectionOwnershipTest {
     }
 
     @Test
+    void removesOnlyOwnedPublicationAndItsCollectionItem() throws Exception {
+        long aliceId = create(alice, BOOK);
+        create(bob, BOOK);
+
+        var aliceCollection = mvc.perform(get(API).session(alice.session()))
+                .andExpect(status().isOk()).andReturn();
+        var bobCollection = mvc.perform(get(API).session(bob.session()))
+                .andExpect(status().isOk()).andReturn();
+        long alicePublicationId = mapper.readTree(aliceCollection.getResponse().getContentAsString())
+                .get(0).get("publicationId").asLong();
+        long bobPublicationId = mapper.readTree(bobCollection.getResponse().getContentAsString())
+                .get(0).get("publicationId").asLong();
+        var orphan = publicationRepository.saveAndFlush(new Publication(
+                "orphan-keep", "MANUAL", "Unlinked", null, null, null, PublicationType.BOOK));
+
+        mvc.perform(bob.write(delete(API + "/" + aliceId))).andExpect(status().isNotFound());
+        assertTrue(publicationRepository.existsById(alicePublicationId));
+
+        mvc.perform(alice.write(delete(API + "/" + aliceId))).andExpect(status().isNoContent());
+        entityManager.flush();
+        entityManager.clear();
+
+        assertFalse(publicationRepository.existsById(alicePublicationId));
+        assertTrue(publicationRepository.existsById(bobPublicationId));
+        assertTrue(publicationRepository.existsById(orphan.getId()));
+        mvc.perform(get(API).session(alice.session())).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(get(API).session(bob.session())).andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
     void collectionSearchAndDuplicatesArePrivate() throws Exception {
         create(alice, BOOK);
         mvc.perform(get(API).session(bob.session())).andExpect(jsonPath("$", hasSize(0)));

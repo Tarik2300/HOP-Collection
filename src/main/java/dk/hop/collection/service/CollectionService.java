@@ -216,7 +216,15 @@ public class CollectionService {
     @Transactional
     public void removeBook(String username, Long id) {
         AppUser owner = requireOwner(username);
-        collectionItemRepository.delete(findItem(owner, id));
+        CollectionItem item = findItem(owner, id);
+        Publication publication = item.getPublication();
+
+        collectionItemRepository.delete(item);
+        collectionItemRepository.flush();
+
+        if (!collectionItemRepository.existsByPublication_Id(publication.getId())) {
+            publicationRepository.delete(publication);
+        }
     }
 
     private AppUser requireOwner(String username) {
