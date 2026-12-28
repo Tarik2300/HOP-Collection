@@ -29,6 +29,14 @@ jobs:
       - name: Run Maven tests
         run: mvn --batch-mode test
 
+      # Opt-in live measurement; catalogue/network variability must not block normal CI.
+      - name: Measure live Open Library sample
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.title, '[live-api]')
+        continue-on-error: true
+        env:
+          HOP_LIVE_API_TEST: 'true'
+        run: mvn --batch-mode -Dtest=OpenLibraryLiveTest test
+
       - name: Verify the running application
         run: |
           mvn --batch-mode -DskipTests package

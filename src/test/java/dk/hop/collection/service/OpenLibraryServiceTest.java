@@ -188,6 +188,38 @@ class OpenLibraryServiceTest {
     }
 
     @Test
+    void selectsMatchingEditionWhenSeveralAreReturned() {
+        server.expect(requestTo(startsWith("https://openlibrary.org/search.json?")))
+                .andRespond(withSuccess("""
+                        {"docs":[{"key":"OL1W","title":"Dune",
+                        "editions":{"docs":[{"key":"OL2M","title":"Other edition",
+                        "isbn":["9780140328721"]},{"key":"OL3M","title":"Matching edition",
+                        "isbn":["0441172717"],"publisher":["Ace"]}]}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        var edition = service.searchBooks("9780441172719").getFirst().edition();
+        assertThat(edition.editionId()).isEqualTo("/books/OL3M");
+        assertThat(edition.title()).isEqualTo("Matching edition");
+        assertThat(edition.publishers()).containsExactly("Ace");
+        server.verify();
+    }
+
+    @Test
+    void keepsSeparateWorksEvenWhenTheyShareAnIsbn() {
+        server.expect(requestTo(startsWith("https://openlibrary.org/search.json?")))
+                .andRespond(withSuccess("""
+                        {"docs":[{"key":"OL1W","title":"Dune",
+                        "editions":{"docs":[{"key":"OL2M","isbn":["9780441172719"]}]}},
+                        {"key":"OL3W","title":"Different work",
+                        "editions":{"docs":[{"key":"OL4M","isbn":["9780441172719"]}]}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThat(service.searchBooks("9780441172719")).extracting(BookDto::externalId)
+                .containsExactly("/works/OL1W", "/works/OL3W");
+        server.verify();
+    }
+
+    @Test
     void rejectsMalformedResponse() {
         server.expect(requestTo(startsWith("https://openlibrary.org/search.json?")))
                 .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
